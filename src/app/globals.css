@@ -484,7 +484,7 @@ a:hover {
 .hero-art-banner {
   position: relative;
   width: 100%;
-  height: 180px;
+  height: 152px;
   border-radius: var(--r-md);
   overflow: hidden;
   border: 1px solid var(--line);
@@ -612,11 +612,11 @@ a:hover {
     var(--surface);
   border: 1px solid var(--line-hi);
   border-radius: var(--r-lg);
-  padding: 32px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   overflow: hidden;
 }
 
@@ -692,10 +692,9 @@ a:hover {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: 24px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 16px;
 }
 
@@ -704,8 +703,65 @@ a:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
+}
+
+.dossier-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dossier-stat-chip {
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.dossier-stat-val {
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dossier-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dossier-track-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+
+.dossier-track-link:hover {
+  border-color: var(--room-accent);
+  color: inherit;
+  transform: translateX(2px);
+}
+
+.dossier-protocol {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--line-hi);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
 }
 
 .readiness-score-big {

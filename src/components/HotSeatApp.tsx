@@ -267,6 +267,16 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
     [progress]
   );
 
+  const totalSignals = useMemo(
+    () => ROOMS.reduce((sum, r) => sum + (progress[r.id]?.signalsCount ?? 0), 0),
+    [progress]
+  );
+
+  const totalFlags = useMemo(
+    () => ROOMS.reduce((sum, r) => sum + (progress[r.id]?.redFlagsCount ?? 0), 0),
+    [progress]
+  );
+
   const candidateRank = useMemo(() => {
     if (roomsCleared === 0) return "Unranked";
     if (overallReadiness >= 82 && roomsCleared >= 3) return "VP Bar-Raiser";
@@ -511,29 +521,47 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                   <span className="rank-badge">{candidateRank}</span>
                 </div>
 
-                <div className="meter-list">
+                <div className="dossier-stats-row">
+                  <div className="dossier-stat-chip">
+                    <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Rooms</div>
+                    <div className="dossier-stat-val">{roomsCleared}/{ROOMS.length}</div>
+                  </div>
+                  <div className="dossier-stat-chip">
+                    <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Signals</div>
+                    <div className="dossier-stat-val" style={{ color: totalSignals > 0 ? "var(--pos)" : "var(--ink)" }}>
+                      {totalSignals}/{ROOMS.length * 3}
+                    </div>
+                  </div>
+                  <div className="dossier-stat-chip">
+                    <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Red flags</div>
+                    <div className="dossier-stat-val" style={{ color: totalFlags > 0 ? "var(--neg)" : "var(--ink)" }}>
+                      {totalFlags}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="dossier-track-list">
                   {ROOMS.map((room) => {
                     const p = progress[room.id];
                     const score = p?.bestScore ?? 0;
                     const barColor = ROOM_COLOR_HEX[room.id] ?? "var(--accent)";
                     return (
-                      <div key={room.id} className="meter-row">
+                      <Link
+                        key={room.id}
+                        href={`/rooms/${room.id}`}
+                        data-room={room.id}
+                        className="dossier-track-link"
+                      >
                         <div className="meter-label-row">
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                            <span
-                              aria-hidden="true"
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: 999,
-                                background: barColor,
-                                display: "inline-block",
-                              }}
-                            />
-                            <span>{room.track}</span>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                            <span className="room-emblem-wrap">
+                              <RoomEmblem roomId={room.id} size={18} />
+                            </span>
+                            <span style={{ fontWeight: 500, color: "var(--ink)" }}>{room.track}</span>
                           </span>
-                          <span style={{ color: p ? "var(--ink)" : "var(--ink-muted)" }}>
-                            {p ? `${score}%` : "Ready"}
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: p ? "var(--ink)" : "var(--ink-muted)" }}>
+                            <span>{p ? `${score}%` : "Enter"}</span>
+                            <ArrowRightIcon size={12} />
                           </span>
                         </div>
                         <div className="meter-track">
@@ -542,13 +570,18 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                             style={{ width: `${score}%`, background: barColor }}
                           />
                         </div>
-                      </div>
+                      </Link>
                     );
                   })}
                 </div>
 
-                <div className="kicker-label" style={{ paddingTop: 8, borderTop: "1px solid var(--line)" }}>
-                  {roomsCleared} of {ROOMS.length} rooms cleared · Pick any room to start
+                <div className="dossier-protocol">
+                  <div className="kicker-label" style={{ color: "var(--ink)", marginBottom: 2 }}>
+                    Round protocol
+                  </div>
+                  <span>1. Pick A/B/C + optional 60s defense (+15 pts)</span>
+                  <span>2. Survive live VP or Bar-Raiser pushback</span>
+                  <span>3. Unseal rubric &amp; watch YouTube clip receipt</span>
                 </div>
               </aside>
             </section>
