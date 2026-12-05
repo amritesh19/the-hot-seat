@@ -85,6 +85,8 @@ export interface RoomData {
   targetComp: string;
   difficulty: string;
   timerSeconds: number;
+  coverImage: string;
+  coverAlt: string;
   panelists: string[];
   recommendedEpisodes: {
     title: string;
@@ -106,6 +108,8 @@ export const ROOMS: RoomData[] = [
     targetComp: "$350K–$750K+ Staff AI PM",
     difficulty: "Brutal · 3 Rounds",
     timerSeconds: 60,
+    coverImage: "/assets/room-ai-evals.jpg",
+    coverAlt: "Editorial illustration of an AI engineering war room with warm amber trace waveforms and evaluation grids",
     panelists: [
       "Hamel Husain & Shreya Shankar",
       "Aman Khan (Arize)",
@@ -575,6 +579,8 @@ export const ROOMS: RoomData[] = [
     targetComp: "$250K–$450K Head of Growth / GPM",
     difficulty: "High Stakes · 3 Rounds",
     timerSeconds: 60,
+    coverImage: "/assets/room-growth.jpg",
+    coverAlt: "Editorial illustration of a Series B boardroom showing a glowing emerald delivery map and growth trajectories",
     panelists: [
       "Andre Nader (9+ yrs Meta Growth)",
       "Anuj Rathi (Fmr SVP Growth, Swiggy)",
@@ -1017,6 +1023,8 @@ export const ROOMS: RoomData[] = [
     targetComp: "$220K–$400K Principal PM / Head of Product",
     difficulty: "Confrontational · 3 Rounds",
     timerSeconds: 60,
+    coverImage: "/assets/room-stakeholder.jpg",
+    coverAlt: "Editorial illustration of two opposing silhouettes across a conference table under a warm amber spotlight",
     panelists: [
       "David Pereira (2x Head of Product)",
       "Matthew Wensing (VP Product, Customer.io)",
@@ -1448,6 +1456,8 @@ export const ROOMS: RoomData[] = [
     targetComp: "$500K–$950K+ Director / VP / IC7+",
     difficulty: "Executive Bar · 3 Rounds",
     timerSeconds: 60,
+    coverImage: "/assets/room-leadership.jpg",
+    coverAlt: "Editorial illustration of a quiet executive corner office overlooking a twilight skyline with a brass desk lamp",
     panelists: [
       "Satish Mummareddy (Ex-Meta IC7, $750K+)",
       "Collin Lernell (3x Sr. Dir of Product)",

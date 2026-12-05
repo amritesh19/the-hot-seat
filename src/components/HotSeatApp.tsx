@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ROOMS, type RoomData } from "@/data/rooms";
 import { evaluateRound, type RoundEvaluation } from "@/lib/grading";
 import { AudioBriefingButton } from "./AudioBriefingButton";
+import { HotSeatLogo, SpotlightReticle } from "./BrandAssets";
 import {
   AlertIcon,
   ArrowLeftIcon,
@@ -43,10 +46,11 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-export function HotSeatApp() {
+export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | null }) {
+  const router = useRouter();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [progress, setProgress] = useState<ProgressMap>({});
-  const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
+  const [activeRoomId, setActiveRoomId] = useState<string | null>(initialRoomId);
   const [roundIndex, setRoundIndex] = useState(0);
   const [phase, setPhase] = useState<RoundPhase>("decide");
 
@@ -137,8 +141,9 @@ export function HotSeatApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeRound, phase, clipTarget]);
 
-  const enterRoom = (room: RoomData) => {
-    setActiveRoomId(room.id);
+  // Sync route param changes (browser Back/Forward or Link navigation)
+  useEffect(() => {
+    setActiveRoomId(initialRoomId);
     setRoundIndex(0);
     setPhase("decide");
     setSelectedOptionId(null);
@@ -149,13 +154,32 @@ export function HotSeatApp() {
     setRoundEvals([]);
     setShowDebrief(false);
     setSecondsLeft(90);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [initialRoomId]);
+
+  const enterRoom = (room: RoomData) => {
+    if (activeRoomId === room.id) {
+      setRoundIndex(0);
+      setPhase("decide");
+      setSelectedOptionId(null);
+      setDefenseText("");
+      setSelectedCounterId(null);
+      setShowDefenseBox(false);
+      setShowContextNotes(false);
+      setRoundEvals([]);
+      setShowDebrief(false);
+      setSecondsLeft(90);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    router.push(`/rooms/${room.id}`);
   };
 
   const exitToLobby = () => {
-    setActiveRoomId(null);
-    setShowDebrief(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (activeRoomId === null) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    router.push("/");
   };
 
   const resetAllProgress = () => {
@@ -282,26 +306,26 @@ export function HotSeatApp() {
       {/* Desktop 64px Icon Rail */}
       <nav className="icon-rail" aria-label="Room navigation">
         <div className="rail-stack">
-          <button
-            type="button"
+          <Link
+            href="/"
             className="brand-mark-btn"
-            onClick={exitToLobby}
+            style={{ background: "transparent", boxShadow: "none", textDecoration: "none" }}
             aria-label="The Hot Seat Lobby"
           >
-            <span>H</span>
+            <HotSeatLogo size={38} />
             <span className="rail-tooltip">
               The Hot Seat
-              <span className="rail-tooltip-sub">All rooms lobby</span>
+              <span className="rail-tooltip-sub">Lobby (/)</span>
             </span>
-          </button>
+          </Link>
 
           <div className="rail-divider" aria-hidden="true" />
 
-          <button
-            type="button"
+          <Link
+            href="/"
             className={`rail-icon-btn ${!activeRoom ? "active" : ""}`}
-            onClick={exitToLobby}
-            aria-label="Lobby"
+            style={{ textDecoration: "none" }}
+            aria-label="All Rooms"
           >
             <HomeIcon size={18} />
             <span className="rail-tooltip">
@@ -310,18 +334,18 @@ export function HotSeatApp() {
                 {roomsCleared}/{ROOMS.length} cleared
               </span>
             </span>
-          </button>
+          </Link>
 
           {ROOMS.map((room, idx) => {
             const isActive = activeRoom?.id === room.id;
             const p = progress[room.id];
             return (
-              <button
+              <Link
                 key={room.id}
-                type="button"
+                href={`/rooms/${room.id}`}
                 data-room={room.id}
                 className={`rail-icon-btn ${isActive ? "active" : ""}`}
-                onClick={() => enterRoom(room)}
+                style={{ textDecoration: "none" }}
                 aria-label={room.title}
               >
                 <RoomEmblem roomId={room.id} size={22} />
@@ -333,7 +357,7 @@ export function HotSeatApp() {
                     {p?.completed ? `Best ${p.bestScore}/100` : room.track}
                   </span>
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -364,45 +388,82 @@ export function HotSeatApp() {
         </div>
       </nav>
 
-      {/* Mobile Compact Header */}
-      <header className="mobile-topbar">
-        <div className="mobile-topbar-inner">
-          <button type="button" className="brand" onClick={exitToLobby}>
-            <span className="brand-mark" aria-hidden="true">H</span>
-            <span className="brand-title">The Hot Seat</span>
-          </button>
-
-          <div className="nav-actions">
-            {activeRoom && (
-              <button type="button" className="ghost-btn" onClick={exitToLobby}>
-                <ArrowLeftIcon size={14} />
-                <span>Rooms</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="ghost-btn"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {theme === "dark" ? <SunIcon size={14} /> : <MoonIcon size={14} />}
-            </button>
-          </div>
-        </div>
-      </header>
-
       <div className="app-frame">
+        {/* Studio Top Header (Desktop + Mobile) */}
+        <header className="studio-topbar">
+          <div className="studio-topbar-inner">
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Link href="/" className="brand">
+                <HotSeatLogo size={32} />
+                <span className="brand-title">The Hot Seat</span>
+              </Link>
+              <div className="studio-breadcrumb">
+                <span>/</span>
+                {activeRoom ? (
+                  <>
+                    <Link href="/" style={{ color: "var(--ink-muted)", textDecoration: "none" }}>
+                      Rooms
+                    </Link>
+                    <span>/</span>
+                    <strong>{activeRoom.title}</strong>
+                    {!showDebrief && activeRound && (
+                      <>
+                        <span>·</span>
+                        <span>Round {activeRound.roundNumber} of 3</span>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <strong>Interview &amp; Exec-Review Gauntlet</strong>
+                )}
+              </div>
+            </div>
+
+            <div className="nav-actions">
+              <span className="rank-badge">{candidateRank}</span>
+              {activeRoom && (
+                <Link href="/" className="ghost-btn" style={{ textDecoration: "none" }}>
+                  <ArrowLeftIcon size={14} />
+                  <span>All rooms</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                {theme === "dark" ? <SunIcon size={14} /> : <MoonIcon size={14} />}
+                <span>{theme === "dark" ? "Light" : "Dark"}</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
         <main className="shell">
         {/* ================= LOBBY DESK ================= */}
         {!activeRoom && (
           <>
             <section className="lobby-header">
               <div className="lobby-intro anim-in">
+                <div className="hero-art-banner">
+                  <img
+                    src="/assets/hero-stage.jpg"
+                    alt="Warm tungsten-lit executive interview chair and studio microphone inside a dark glass boardroom"
+                  />
+                  <div className="hero-art-scrim">
+                    <span className="studio-tag">
+                      166 Growth Podcast transcripts · Real hiring rubrics
+                    </span>
+                    <span className="kicker-label" style={{ color: "#f4efe6" }}>
+                      4 Rooms · 12 Rounds
+                    </span>
+                  </div>
+                  <SpotlightReticle className="hero-reticle" />
+                </div>
+
                 <div>
-                  <span className="studio-tag">
-                    166 Growth Podcast transcripts · Real hiring rubrics
-                  </span>
-                  <h1 className="hero-title">
+                  <h1 className="hero-title" style={{ marginTop: 6 }}>
                     Step into the chair. <em>Survive the pushback.</em>
                   </h1>
                   <p className="hero-lead">
@@ -418,10 +479,10 @@ export function HotSeatApp() {
                 </div>
 
                 <div>
-                  <button
-                    type="button"
+                  <Link
+                    href={`/rooms/${nextUnfinishedRoom.id}`}
                     className="primary-btn"
-                    onClick={() => enterRoom(nextUnfinishedRoom)}
+                    style={{ textDecoration: "none" }}
                   >
                     <span>
                       {roomsCleared > 0
@@ -429,7 +490,7 @@ export function HotSeatApp() {
                         : `Take the chair: ${nextUnfinishedRoom.title}`}
                     </span>
                     <ArrowRightIcon size={15} />
-                  </button>
+                  </Link>
                 </div>
               </div>
 
@@ -503,19 +564,21 @@ export function HotSeatApp() {
                     data-room={room.id}
                     style={{ animationDelay: `${idx * 65}ms` }}
                   >
-                    <div>
-                      <div className="room-card-top">
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <div className="room-cover-wrap">
+                      <img src={room.coverImage} alt={room.coverAlt} />
+                      <div className="room-cover-overlay">
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span className="room-emblem-wrap">
-                            <RoomEmblem roomId={room.id} />
+                            <RoomEmblem roomId={room.id} size={28} />
                           </span>
-                          <div>
-                            <span className="room-track-pill">{room.track}</span>
-                          </div>
+                          <span className="room-track-pill">{room.track}</span>
                         </div>
                         <span className="room-comp-tag">{room.targetComp}</span>
                       </div>
-                      <h3 className="room-name">{room.title}</h3>
+                    </div>
+
+                    <div>
+                      <h3 className="room-name" style={{ marginTop: 2 }}>{room.title}</h3>
                       <p className="room-hook">{room.subtitle}</p>
                     </div>
 
@@ -533,14 +596,14 @@ export function HotSeatApp() {
                           ? `Best ${p.bestScore}/100 · ${p.signalsCount}/3 signals`
                           : "3 rounds · Ready"}
                       </span>
-                      <button
-                        type="button"
+                      <Link
+                        href={`/rooms/${room.id}`}
                         className={p?.completed ? "secondary-btn" : "primary-btn"}
-                        onClick={() => enterRoom(room)}
+                        style={{ textDecoration: "none" }}
                       >
                         <span>{p?.completed ? "Replay room" : "Enter room"}</span>
                         <ArrowRightIcon size={14} />
-                      </button>
+                      </Link>
                     </div>
                   </article>
                 );
@@ -990,6 +1053,13 @@ export function HotSeatApp() {
 
             {/* RIGHT RAIL: CALM ROADMAP & SCOREBOARD */}
             <aside className="rail-card">
+              <div className="rail-scene-thumb">
+                <img src={activeRoom.coverImage} alt={activeRoom.coverAlt} />
+                <div className="rail-scene-label">
+                  {activeRoom.num} · {activeRoom.track}
+                </div>
+              </div>
+
               <div className="rail-title">How this round works</div>
               <div className="rail-step-list">
                 <div className={`rail-step ${phase === "decide" ? "active" : "done"}`}>
