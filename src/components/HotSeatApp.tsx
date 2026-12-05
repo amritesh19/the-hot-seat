@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ROOMS, type RoomData } from "@/data/rooms";
 import { evaluateRound, type RoundEvaluation } from "@/lib/grading";
 import { SourceTheater, type VideoClipTarget } from "./SourceTheater";
+import { AudioBriefingButton } from "./AudioBriefingButton";
 
 type RoundPhase = "decide" | "pushback" | "verdict";
 
@@ -43,6 +44,8 @@ export function HotSeatApp() {
   const [roundEvals, setRoundEvals] = useState<RoundEvaluation[]>([]);
   const [showDebrief, setShowDebrief] = useState(false);
   const [clipTarget, setClipTarget] = useState<VideoClipTarget | null>(null);
+  const [showContextNotes, setShowContextNotes] = useState(true);
+  const [includeChoicesAudio, setIncludeChoicesAudio] = useState(false);
 
   // Hydrate theme & progress
   useEffect(() => {
@@ -197,6 +200,16 @@ export function HotSeatApp() {
   const selectedOptObj = activeRound?.options.find((o) => o.id === selectedOptionId) ?? null;
   const selectedCntObj =
     activeRound?.counterOptions.find((c) => c.id === selectedCounterId) ?? null;
+
+  const caseAudioScript = useMemo(() => {
+    if (!activeRound) return "";
+    const base = `${activeRound.stageLabel}. ${activeRound.interviewerName} asks: ${activeRound.promptTitle} Here is the context: ${activeRound.scenario}`;
+    if (!includeChoicesAudio) return base;
+    const opts = activeRound.options
+      .map((o) => `Option ${o.key}: ${o.title}. ${o.detail}`)
+      .join(" ");
+    return `${base} Your options are: ${opts}`;
+  }, [activeRound, includeChoicesAudio]);
 
   return (
     <>
@@ -436,6 +449,24 @@ export function HotSeatApp() {
                 </div>
               </div>
 
+              <div className="audio-bar-wrap">
+                <AudioBriefingButton
+                  text={caseAudioScript}
+                  label="Listen to Case & Question"
+                  resetKey={`${activeRound.id}-${phase}-${includeChoicesAudio}`}
+                />
+                {phase === "decide" && (
+                  <button
+                    type="button"
+                    className={`ghost-pill ${includeChoicesAudio ? "active" : ""}`}
+                    onClick={() => setIncludeChoicesAudio((v) => !v)}
+                    title="Also read options A, B, and C aloud"
+                  >
+                    {includeChoicesAudio ? "✓ Reading Options A–C" : "+ Include Options A–C"}
+                  </button>
+                )}
+              </div>
+
               <h2 className="prompt-title">{activeRound.promptTitle}</h2>
               <p className="prompt-context">{activeRound.scenario}</p>
 
@@ -447,6 +478,41 @@ export function HotSeatApp() {
                   </div>
                 ))}
               </div>
+
+              {activeRound.contextNotes.length > 0 && (
+                <div className="decoder-box">
+                  <div className="decoder-head">
+                    <span
+                      style={{
+                        fontFamily: "var(--mono)",
+                        fontSize: "0.72rem",
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                        color: "var(--real)",
+                      }}
+                    >
+                      Plain-English Briefing · {activeRound.contextNotes.length} Key Terms
+                    </span>
+                    <button
+                      type="button"
+                      className="ghost-pill"
+                      onClick={() => setShowContextNotes((v) => !v)}
+                    >
+                      {showContextNotes ? "Hide Terms" : "Show Terms"}
+                    </button>
+                  </div>
+                  {showContextNotes && (
+                    <div className="decoder-grid">
+                      {activeRound.contextNotes.map((note) => (
+                        <div key={note.term} className="decoder-item">
+                          <div className="decoder-term">{note.term}</div>
+                          <div className="decoder-meaning">{note.meaning}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* PHASE 1: DECIDE + WRITTEN DEFENSE */}
               {phase === "decide" && (
@@ -527,7 +593,26 @@ export function HotSeatApp() {
               {phase === "pushback" && (
                 <>
                   <div className="pushback-card">
-                    <div className="pushback-tag">⚡ REAL-TIME PUSHBACK · {activeRound.pushbackSpeaker}</div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 10,
+                        flexWrap: "wrap",
+                        marginBottom: 8,
+                      }}
+                    >
+                      <div className="pushback-tag" style={{ marginBottom: 0 }}>
+                        ⚡ REAL-TIME PUSHBACK · {activeRound.pushbackSpeaker}
+                      </div>
+                      <AudioBriefingButton
+                        text={`${activeRound.pushbackSpeaker} ${activeRound.pushbackLine} ${activeRound.pushbackContext}`}
+                        label="Listen to Pushback"
+                        resetKey={`${activeRound.id}-pushback`}
+                        compact
+                      />
+                    </div>
                     <p className="pushback-quote">{activeRound.pushbackLine}</p>
                     <div style={{ fontSize: "0.88rem", color: "var(--ink-soft)" }}>
                       {activeRound.pushbackContext}
@@ -664,8 +749,24 @@ export function HotSeatApp() {
                   </div>
 
                   <div className="receipt-box">
-                    <div className="eyebrow" style={{ color: "var(--gold)" }}>
-                      WHAT TOP CANDIDATES SAY INSTEAD · {activeRound.receipt.guest}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 10,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <div className="eyebrow" style={{ color: "var(--gold)" }}>
+                        WHAT TOP CANDIDATES SAY INSTEAD · {activeRound.receipt.guest}
+                      </div>
+                      <AudioBriefingButton
+                        text={`What top candidates say instead: ${activeRound.receipt.whatTopCandidatesSay}. ${activeRound.receipt.guest} explains: ${activeRound.receipt.quote}`}
+                        label="Listen to Ideal Answer"
+                        resetKey={`${activeRound.id}-verdict`}
+                        compact
+                      />
                     </div>
                     <p style={{ margin: "8px 0", fontSize: "0.94rem", fontWeight: 500 }}>
                       {activeRound.receipt.whatTopCandidatesSay}

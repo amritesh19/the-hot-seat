@@ -1046,3 +1046,145 @@ a:hover {
   border: 1px solid var(--line);
   background: var(--bg-3);
 }
+
+/* Embedded Audio Briefing & Plain-English Term Decoder */
+.audio-bar-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 36%, transparent);
+  background: var(--gold-soft);
+  margin-bottom: 16px;
+}
+
+.audio-control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  background: var(--bg-3);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+
+.audio-btn:hover {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.audio-btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #141210;
+}
+
+.audio-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.audio-bars span {
+  width: 2.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.audio-bars span:nth-child(2) {
+  height: 10px;
+}
+
+.audio-bars span:nth-child(3) {
+  height: 7px;
+}
+
+.audio-bars.animating span {
+  animation: eqPulse 0.75s ease-in-out infinite alternate;
+}
+
+.audio-bars.animating span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.audio-bars.animating span:nth-child(3) {
+  animation-delay: 0.34s;
+}
+
+@keyframes eqPulse {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 12px;
+  }
+}
+
+.audio-unsupported {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--ink-dim);
+}
+
+.decoder-box {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-3);
+  padding: 13px 16px;
+  margin-bottom: 20px;
+}
+
+.decoder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.decoder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.decoder-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.decoder-term {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--real);
+  margin-bottom: 3px;
+}
+
+.decoder-meaning {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}

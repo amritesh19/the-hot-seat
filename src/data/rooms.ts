@@ -46,6 +46,11 @@ export interface ClipReceipt {
   whatTopCandidatesSay: string;
 }
 
+export interface ContextNote {
+  term: string;
+  meaning: string;
+}
+
 export interface RoundData {
   id: string;
   roundNumber: 1 | 2 | 3;
@@ -55,6 +60,7 @@ export interface RoundData {
   interviewerInitials: string;
   promptTitle: string;
   scenario: string;
+  contextNotes: ContextNote[];
   telemetry: { label: string; value: string }[];
   options: DecisionOption[];
   defensePrompt: string;
@@ -130,10 +136,27 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "AI",
         promptTitle: "Your AI support agent is ready for beta. How do you score quality?",
         scenario:
-          "You have 400 real user conversation traces from dogfooding. Your engineering lead proposes an LLM-as-a-Judge scoring every answer on a 1-to-5 scale so leadership gets a clean 3.8/5 weekly KPI. Launch review is in 48 hours.",
+          "Your company built an AI customer-support chatbot and is 48 hours away from opening it to real customers in beta. Over the past two weeks, your own employees tested the bot internally on real support scenarios—a practice called 'dogfooding'—producing 400 full conversation logs ('traces'). To measure quality before launch, your engineering lead proposes using another AI model as an automated grader ('LLM-as-a-Judge') to score every reply from 1 to 5 so leadership gets a single 3.8/5 weekly KPI.",
+        contextNotes: [
+          {
+            term: "Dogfooding",
+            meaning:
+              "Internal team members testing your own product on real tasks before external customers see it ('eating your own dog food').",
+          },
+          {
+            term: "Conversation traces",
+            meaning:
+              "Complete step-by-step logs showing what the user asked, what data the AI retrieved, and the exact reply it generated.",
+          },
+          {
+            term: "LLM-as-a-Judge (1–5)",
+            meaning:
+              "Using a separate AI model to automatically grade your chatbot's replies on a 1-to-5 rating scale (like star ratings) instead of Pass/Fail.",
+          },
+        ],
         telemetry: [
-          { label: "Dogfood Traces", value: "400 raw logs" },
-          { label: "Proposed Metric", value: "1–5 Likert Judge" },
+          { label: "Internal Test Logs (Dogfooding)", value: "400 real traces" },
+          { label: "Proposed Grader", value: "1–5 AI Judge Score" },
           { label: "Failure Visibility", value: "Unclassified" },
         ],
         options: [
@@ -259,7 +282,24 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "AR",
         promptTitle: "The agent hallucinates refund policies and sounds robotic. What lever do you pull?",
         scenario:
-          "Observability shows two distinct issues: (1) the bot invents 2023 refund windows because it lacks current policy docs, and (2) replies are 2,000-character walls of corporate prose. Your ML engineer suggests immediately fine-tuning Llama on 50,000 past support tickets.",
+          "Monitoring logs ('observability') show two distinct problems in live testing: (1) the AI bot makes up outdated 2023 refund rules ('hallucinations') because it doesn't have your latest policy docs, and (2) replies are 2,000-character walls of stiff corporate prose. Your ML engineer suggests immediately retraining the AI model's weights ('fine-tuning' Llama) on 50,000 old support tickets.",
+        contextNotes: [
+          {
+            term: "Hallucination",
+            meaning:
+              "When an AI confidently invents false or outdated facts (like old refund rules) instead of sticking to real policy.",
+          },
+          {
+            term: "RAG (Retrieval-Augmented Generation)",
+            meaning:
+              "Looking up the exact current document page at question time and handing it to the AI as live reference context.",
+          },
+          {
+            term: "Fine-tuning",
+            meaning:
+              "Retraining the underlying AI model's weights on thousands of examples—great for style, latency, and cost, but slow for changing facts.",
+          },
+        ],
         telemetry: [
           { label: "Defect 1", value: "Stale policy hallucinations" },
           { label: "Defect 2", value: "Robotic / verbose tone" },
@@ -387,7 +427,24 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "BR",
         promptTitle: "The Research Scientist shares a Google Colab notebook of model failure logs. Your move?",
         scenario:
-          "In the final round, a Research Scientist pulls up a Colab notebook with input-output traces and asks you to diagnose why the agent breaks on multi-turn queries and prove you can build and iterate AI products—not just talk frameworks.",
+          "In the final round, an AI Research Scientist opens a browser-based coding notebook (Google Colab) displaying raw input-and-output failure logs. They ask you to diagnose why the agent breaks on multi-turn follow-up questions and prove you can actually build and iterate AI products—rather than just reciting interview frameworks.",
+        contextNotes: [
+          {
+            term: "Google Colab notebook",
+            meaning:
+              "An interactive browser document mixing Python code, tables, and AI test logs used by engineers and researchers.",
+          },
+          {
+            term: "Probabilistic behavior",
+            meaning:
+              "Unlike traditional code, AI models can give slightly different answers to the same prompt—requiring ongoing testing and evals.",
+          },
+          {
+            term: "CIRCLES framework",
+            meaning:
+              "A memorized PM interview checklist (Comprehend, Identify, Report, Cut, List, Evaluate, Summarize) that sounds robotic when overused.",
+          },
+        ],
         telemetry: [
           { label: "Artifact", value: "Live Colab Notebook" },
           { label: "Signal Tested", value: "Technical grit + AI Taste" },
@@ -546,7 +603,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "VP",
         promptTitle: "Active Business Accounts flattened at +2% MoM. How do you charter the Growth team?",
         scenario:
-          "You're presenting your Q3 Growth Charter. Signups are healthy, yet Monthly Active Business Pages have stalled. Core product teams guard their UI surfaces fiercely.",
+          "You're presenting your Q3 Growth Charter. New signups are growing fast (+18% month-over-month), yet the count of actively used Business Pages has stalled at +2%. Meanwhile, core product teams fiercely guard their screens ('UI surfaces') and resist outside teams editing them.",
+        contextNotes: [
+          {
+            term: "UI Surface vs. Metric",
+            meaning:
+              "Owning a 'surface' means owning one screen (like Onboarding); owning a 'metric' means improving Active Pages wherever the funnel leaks.",
+          },
+          {
+            term: "Resurrection",
+            meaning:
+              "Bringing back users or business accounts that signed up in the past, went quiet ('dormant'), and stopped using the product.",
+          },
+        ],
         telemetry: [
           { label: "Top-of-Funnel Signups", value: "+18% MoM" },
           { label: "Active Business Pages", value: "+2% MoM (Flat)" },
@@ -674,7 +743,24 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "BO",
         promptTitle: "8 PM dinner rush: 1,000 hungry customers, only 500 couriers. ETAs hit 55 mins. What lever?",
         scenario:
-          "Your hyperlocal delivery marketplace is drowning in Friday peak demand. Rider supply is capped at 500. Support tickets are exploding and contribution margin per order is negative.",
+          "Your local food-delivery app (a three-sided marketplace connecting hungry eaters, restaurants, and delivery riders) is overwhelmed by Friday dinner orders. Only 500 couriers are on the road, delivery times ('ETAs') jumped to 55 minutes, support tickets are exploding, and you're losing money on every order.",
+        contextNotes: [
+          {
+            term: "3-Sided Marketplace",
+            meaning:
+              "A platform balancing three distinct groups at once: consumers ordering food, restaurants cooking it, and couriers delivering it.",
+          },
+          {
+            term: "Serviceability Radius",
+            meaning:
+              "The maximum distance (e.g., 7 km vs. 3 km) from a customer's home that restaurants are shown and deliverable.",
+          },
+          {
+            term: "Contribution Margin",
+            meaning:
+              "How much profit or loss the company makes per order after paying courier fees, discounts, and support costs.",
+          },
+        ],
         telemetry: [
           { label: "Demand / Supply", value: "1,000 orders / 500 riders" },
           { label: "Avg Delivery Radius", value: "7.0 km" },
@@ -795,7 +881,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "CF",
         promptTitle: "A 7-day user A/B test says ₹100 coupons win—yet 30-day cohort margin is bleeding. Call it.",
         scenario:
-          "Growth Marketing ran a classic 50/50 user-level A/B test comparing a ₹100 flat discount coupon vs. control. Short-term order lift looked great (+14%), so they want $2M/quarter to scale coupons. Meanwhile, customer acquisition payback is deteriorating.",
+          "Growth Marketing ran a classic 50/50 split test ('A/B test') giving half of users a ₹100 flat discount coupon and half none. Short-term orders jumped +14% over 7 days, so Marketing wants $2M/quarter to scale coupons—even though 30-day repeat profit and payback time are getting worse.",
+        contextNotes: [
+          {
+            term: "A/B Interference",
+            meaning:
+              "When Group A (coupon users) grabs limited delivery riders away from Group B (control), making the test look better than real-world results.",
+          },
+          {
+            term: "CAC Payback",
+            meaning:
+              "How many months it takes for a customer's repeat orders to earn back the marketing/discount cost spent to win them.",
+          },
+        ],
         telemetry: [
           { label: "₹100 Coupon Cost", value: "2x Free Delivery cost" },
           { label: "User-Level A/B Lift", value: "+14% (7-day window)" },
@@ -947,7 +1045,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "VS",
         promptTitle: "\"Put this custom Salesforce export + 12 Jira fields at the top of the sprint!\"",
         scenario:
-          "Sales storms into your standup demanding a bespoke export flow for one prospect, adding 'just put it in the backlog so I know it's tracked.' Checking telemetry, you already see 50% of features shipped in the last 12 months have near-zero usage.",
+          "Sales storms into your Monday team check-in demanding a custom Salesforce export button and 12 tracking fields for one big sales prospect, adding 'just put it in the backlog so I know it's tracked.' Looking at your product data, 50% of features your team shipped over the last 12 months are barely touched by customers.",
+        contextNotes: [
+          {
+            term: "'Waiter' PM Trap",
+            meaning:
+              "Acting like a restaurant waiter taking stakeholder feature orders straight to engineers without checking what customers actually need.",
+          },
+          {
+            term: "Backlog",
+            meaning:
+              "A prioritized queue of upcoming engineering tasks—often abused as a dumping ground to appease noisy stakeholders.",
+          },
+        ],
         telemetry: [
           { label: "Unused Shipped Features (12m)", value: "50% zero/low adoption" },
           { label: "Your Time on Backlog", value: "12 hrs/week" },
@@ -1069,7 +1179,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "CE",
         promptTitle: "The CEO sends two unvalidated 'P0 Must-Haves' for this quarter and demands firm dates.",
         scenario:
-          "Your analytical CEO wants both (1) a brand-new AI copilot and (2) an enterprise permissions overhaul shipped in 8 weeks for the board deck. You ran quick customer checks and found weak signal on one and high feasibility risk on the other.",
+          "Your data-driven CEO wants both (1) a brand-new AI copilot and (2) an enterprise permissions overhaul shipped in 8 weeks for the board meeting. Your quick customer checks showed weak demand for one and heavy engineering risk on the other—yet your team only has capacity for one major bet.",
+        contextNotes: [
+          {
+            term: "Corporate Firewall",
+            meaning:
+              "Company pressure for rigid delivery dates and predictable Gantt charts that blocks teams from testing whether an idea actually works.",
+          },
+          {
+            term: "P0 Must-Have",
+            meaning:
+              "Priority-Zero: leadership slang for 'drop everything else, this is non-negotiable.'",
+          },
+        ],
         telemetry: [
           { label: "Team Capacity", value: "1 major bet / quarter" },
           { label: "CEO Style", value: "Highly analytical" },
@@ -1190,7 +1312,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "MW",
         promptTitle: "You have 2 hours before an exec review on a messy multi-org conflict. How do you prep with AI?",
         scenario:
-          "Sales, Eng, and Finance disagree on your 2027 pricing & packaging pivot. You have Claude open and 2 hours left. Last month, a peer's 1-shot AI memo sailed through a meeting with nods—and then zero teams executed it.",
+          "Sales, Engineering, and Finance disagree on your 2027 pricing & packaging pivot. You have Claude open and 2 hours left. Last month, a peer generated a quick 1-prompt ('one-shot') AI strategy memo that got polite nods in the meeting—and then zero teams executed it.",
+        contextNotes: [
+          {
+            term: "One-shot AI Slop",
+            meaning:
+              "Asking an AI for a complete strategy doc in a single prompt—producing smooth prose that glosses over real internal conflicts.",
+          },
+          {
+            term: "Feigned Alignment",
+            meaning:
+              "Executives smiling and nodding on Zoom just to end a vague meeting, then quietly ignoring the plan afterward.",
+          },
+        ],
         telemetry: [
           { label: "Prep Window", value: "2 hours" },
           { label: "Prior Failure", value: "Silent non-execution" },
@@ -1343,7 +1477,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "L7",
         promptTitle: "\"Tell me what separates you at IC7 / Director from a strong Senior PM.\"",
         scenario:
-          "Many candidates with 10+ years of experience get down-leveled to IC5/IC6 because their stories sound like high-output execution on a single pod rather than org-level accountability.",
+          "You're interviewing for an L7 / Senior Director role ($550K–$750K+ total comp). Many candidates with 10+ years of experience get down-leveled to Senior PM because their stories sound like fast execution inside a single small team rather than org-wide leadership.",
+        contextNotes: [
+          {
+            term: "IC7 / L7",
+            meaning:
+              "Big-tech 'Individual Contributor Level 7' (Principal/Staff PM)—paid like a Director (~$650K–$950K+) for company-wide scope without managing a large org.",
+          },
+          {
+            term: "Problem Altitude",
+            meaning:
+              "How big and ambiguous the problem is: tweaking a button (low altitude) vs. resolving conflicting org goals across an entire company (high altitude).",
+          },
+        ],
         telemetry: [
           { label: "Target Band", value: "IC7 / Sr. Director ($550K–$750K)" },
           { label: "Top Down-Level Cause", value: "Low problem altitude" },
@@ -1464,7 +1610,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "PS",
         promptTitle: "Mid-interview, the interviewer attacks your core metric assumption under a 25-minute clock.",
         scenario:
-          "You're 15 minutes into a 25-minute product & analytical case. The interviewer points out a blind spot in your cannibalization trade-off. Satish notes this is exact spot where 'super senior PMs crash and burn' in top-tier loops.",
+          "You're 15 minutes into a fast 25-minute product & analytical case interview. The interviewer points out a blind spot where your new feature could steal users from an existing product ('cannibalization'). Ex-Meta IC7 Satish Mummareddy notes this exact moment is where experienced PMs crash and burn.",
+        contextNotes: [
+          {
+            term: "Cannibalization",
+            meaning:
+              "When a new product or feature grows by stealing usage or revenue away from another part of your own business.",
+          },
+          {
+            term: "Speed Thinking",
+            meaning:
+              "Synthesizing crisp product trade-offs live in a 25-minute interview rather than needing days to write a memo.",
+          },
+        ],
         telemetry: [
           { label: "Clock Remaining", value: "10 mins" },
           { label: "Failure Mode", value: "Senior-ego rigidity" },
@@ -1586,7 +1744,19 @@ export const ROOMS: RoomData[] = [
         interviewerInitials: "CP",
         promptTitle: "Final stage: they offer 'Principal PM' instead of 'Director', claiming 'titles don't matter here.'",
         scenario:
-          "You cleared the panel. Before finalizing the package, the CPO tells you: 'We're flat here—Principal PM has the same scope as Director, and we're already at top of band.'",
+          "You passed every interview round. Before finalizing your offer, the Chief Product Officer (CPO) tells you: 'We have a flat culture—Principal PM has the exact same scope as Director, and we're already offering the top of our pay band.'",
+        contextNotes: [
+          {
+            term: "Top of Band",
+            meaning:
+              "The highest standard salary/equity range HR budgets for a given level—though strong candidates still often negotiate 15–40% higher total value.",
+          },
+          {
+            term: "30-60-90 Plan",
+            meaning:
+              "A 1-page plan outlining your first 30, 60, and 90 days—used before signing to verify real expectations and get the hiring manager to voice your ROI.",
+          },
+        ],
         telemetry: [
           { label: "Offer Title", value: "Principal PM (vs. Director)" },
           { label: "Potential Upside", value: "+15% to 40% Total Offer Value" },
