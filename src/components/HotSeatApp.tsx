@@ -12,8 +12,10 @@ import {
   ClockIcon,
   ExternalLinkIcon,
   HelpIcon,
+  HomeIcon,
   MoonIcon,
   PlayIcon,
+  ResetIcon,
   SunIcon,
   XIcon,
 } from "./Icons";
@@ -277,19 +279,104 @@ export function HotSeatApp() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="topbar-inner">
+      {/* Desktop 64px Icon Rail */}
+      <nav className="icon-rail" aria-label="Room navigation">
+        <div className="rail-stack">
+          <button
+            type="button"
+            className="brand-mark-btn"
+            onClick={exitToLobby}
+            aria-label="The Hot Seat Lobby"
+          >
+            <span>H</span>
+            <span className="rail-tooltip">
+              The Hot Seat
+              <span className="rail-tooltip-sub">All rooms lobby</span>
+            </span>
+          </button>
+
+          <div className="rail-divider" aria-hidden="true" />
+
+          <button
+            type="button"
+            className={`rail-icon-btn ${!activeRoom ? "active" : ""}`}
+            onClick={exitToLobby}
+            aria-label="Lobby"
+          >
+            <HomeIcon size={18} />
+            <span className="rail-tooltip">
+              All Rooms
+              <span className="rail-tooltip-sub">
+                {roomsCleared}/{ROOMS.length} cleared
+              </span>
+            </span>
+          </button>
+
+          {ROOMS.map((room, idx) => {
+            const isActive = activeRoom?.id === room.id;
+            const p = progress[room.id];
+            return (
+              <button
+                key={room.id}
+                type="button"
+                data-room={room.id}
+                className={`rail-icon-btn ${isActive ? "active" : ""}`}
+                onClick={() => enterRoom(room)}
+                aria-label={room.title}
+              >
+                <RoomEmblem roomId={room.id} size={22} />
+                <span className="rail-room-num">0{idx + 1}</span>
+                {p?.completed && <span className="rail-done-dot" aria-hidden="true" />}
+                <span className="rail-tooltip">
+                  {room.title}
+                  <span className="rail-tooltip-sub">
+                    {p?.completed ? `Best ${p.bestScore}/100` : room.track}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="rail-stack">
+          {roomsCleared > 0 && (
+            <button
+              type="button"
+              className="rail-icon-btn"
+              onClick={resetAllProgress}
+              aria-label="Reset progress"
+            >
+              <ResetIcon size={16} />
+              <span className="rail-tooltip">Reset progress</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="rail-icon-btn"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+            <span className="rail-tooltip">
+              {theme === "dark" ? "Light mode" : "Dark mode"}
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Compact Header */}
+      <header className="mobile-topbar">
+        <div className="mobile-topbar-inner">
           <button type="button" className="brand" onClick={exitToLobby}>
             <span className="brand-mark" aria-hidden="true">H</span>
             <span className="brand-title">The Hot Seat</span>
-            <span className="brand-sub">PM &amp; AI PM interview gauntlet</span>
           </button>
 
           <div className="nav-actions">
             {activeRoom && (
               <button type="button" className="ghost-btn" onClick={exitToLobby}>
                 <ArrowLeftIcon size={14} />
-                <span>All rooms</span>
+                <span>Rooms</span>
               </button>
             )}
             <button
@@ -299,18 +386,13 @@ export function HotSeatApp() {
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
               {theme === "dark" ? <SunIcon size={14} /> : <MoonIcon size={14} />}
-              <span>{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
-            {!activeRoom && roomsCleared > 0 && (
-              <button type="button" className="ghost-btn" onClick={resetAllProgress}>
-                Reset progress
-              </button>
-            )}
           </div>
         </div>
       </header>
 
-      <main className="shell">
+      <div className="app-frame">
+        <main className="shell">
         {/* ================= LOBBY DESK ================= */}
         {!activeRoom && (
           <>
@@ -1158,6 +1240,7 @@ export function HotSeatApp() {
           </section>
         )}
       </main>
+      </div>
 
       <SourceTheater target={clipTarget} onClose={() => setClipTarget(null)} />
     </>

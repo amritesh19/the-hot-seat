@@ -1,9 +1,9 @@
 import React from "react";
 
-export function RoomEmblem({ roomId }: { roomId: string }) {
+export function RoomEmblem({ roomId, size = 36 }: { roomId: string; size?: number }) {
   const shared = {
-    width: 36,
-    height: 36,
+    width: size,
+    height: size,
     viewBox: "0 0 36 36",
     fill: "none",
     stroke: "currentColor",
