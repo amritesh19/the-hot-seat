@@ -302,8 +302,8 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
   }, [activeRound, includeChoicesAudio]);
 
   return (
-    <>
-      {/* Desktop 64px Icon Rail */}
+    <div className="app-layout">
+      {/* Desktop 64px Sticky Icon Rail */}
       <nav className="icon-rail" aria-label="Room navigation">
         <div className="rail-stack">
           <Link
@@ -348,11 +348,10 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                 style={{ textDecoration: "none" }}
                 aria-label={room.title}
               >
-                <RoomEmblem roomId={room.id} size={22} />
-                <span className="rail-room-num">0{idx + 1}</span>
+                <RoomEmblem roomId={room.id} size={24} />
                 {p?.completed && <span className="rail-done-dot" aria-hidden="true" />}
                 <span className="rail-tooltip">
-                  {room.title}
+                  0{idx + 1} · {room.title}
                   <span className="rail-tooltip-sub">
                     {p?.completed ? `Best ${p.bestScore}/100` : room.track}
                   </span>
@@ -420,12 +419,18 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
             </div>
 
             <div className="nav-actions">
-              <span className="rank-badge">{candidateRank}</span>
-              {activeRoom && (
-                <Link href="/" className="ghost-btn" style={{ textDecoration: "none" }}>
-                  <ArrowLeftIcon size={14} />
-                  <span>All rooms</span>
-                </Link>
+              {activeRoom ? (
+                <>
+                  <span className="rank-badge">{candidateRank}</span>
+                  <Link href="/" className="ghost-btn" style={{ textDecoration: "none" }}>
+                    <ArrowLeftIcon size={14} />
+                    <span>All rooms</span>
+                  </Link>
+                </>
+              ) : (
+                <span className="kicker-label">
+                  {roomsCleared} of {ROOMS.length} cleared
+                </span>
               )}
               <button
                 type="button"
@@ -452,18 +457,18 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     alt="Warm tungsten-lit executive interview chair and studio microphone inside a dark glass boardroom"
                   />
                   <div className="hero-art-scrim">
-                    <span className="studio-tag">
-                      166 Growth Podcast transcripts · Real hiring rubrics
-                    </span>
                     <span className="kicker-label" style={{ color: "#f4efe6" }}>
-                      4 Rooms · 12 Rounds
+                      4 Rooms · 12 Escalating Rounds
                     </span>
                   </div>
                   <SpotlightReticle className="hero-reticle" />
                 </div>
 
                 <div>
-                  <h1 className="hero-title" style={{ marginTop: 6 }}>
+                  <span className="studio-tag" style={{ marginBottom: 10 }}>
+                    166 Growth Podcast transcripts · Real hiring rubrics
+                  </span>
+                  <h1 className="hero-title" style={{ marginTop: 10 }}>
                     Step into the chair. <em>Survive the pushback.</em>
                   </h1>
                   <p className="hero-lead">
@@ -566,19 +571,21 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                   >
                     <div className="room-cover-wrap">
                       <img src={room.coverImage} alt={room.coverAlt} />
-                      <div className="room-cover-overlay">
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span className="room-emblem-wrap">
-                            <RoomEmblem roomId={room.id} size={28} />
-                          </span>
-                          <span className="room-track-pill">{room.track}</span>
-                        </div>
-                        <span className="room-comp-tag">{room.targetComp}</span>
+                      <span className="room-cover-badge">{room.num}</span>
+                    </div>
+
+                    <div className="room-meta-bar">
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span className="room-emblem-wrap">
+                          <RoomEmblem roomId={room.id} size={26} />
+                        </span>
+                        <span className="room-track-pill">{room.track}</span>
                       </div>
+                      <span className="room-comp-tag">{room.targetComp}</span>
                     </div>
 
                     <div>
-                      <h3 className="room-name" style={{ marginTop: 2 }}>{room.title}</h3>
+                      <h3 className="room-name" style={{ marginTop: 0 }}>{room.title}</h3>
                       <p className="room-hook">{room.subtitle}</p>
                     </div>
 
@@ -1313,6 +1320,6 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       </div>
 
       <SourceTheater target={clipTarget} onClose={() => setClipTarget(null)} />
-    </>
+    </div>
   );
 }

@@ -150,13 +150,18 @@ a:hover {
   animation: stageIn 340ms var(--ease) both;
 }
 
-/* 64px Desktop Icon Rail + Mobile Header */
+/* App Frame with Sticky 64px Icon Rail */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
 .icon-rail {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  bottom: 0;
+  height: 100vh;
   width: 64px;
+  flex-shrink: 0;
   z-index: 70;
   background: var(--surface);
   border-right: 1px solid var(--line);
@@ -226,17 +231,6 @@ a:hover {
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--room-accent);
-}
-
-.rail-room-num {
-  position: absolute;
-  bottom: 2px;
-  right: 3px;
-  font-family: var(--mono);
-  font-size: 0.56rem;
-  line-height: 1;
-  color: var(--ink-muted);
-  pointer-events: none;
 }
 
 .rail-done-dot {
@@ -314,13 +308,11 @@ a:hover {
   transform: translateY(-50%) translateX(0);
 }
 
-/* Studio Top Header inside app-frame */
+/* Studio Top Header inside app-frame (non-overlapping document flow) */
 .studio-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--glass);
-  backdrop-filter: blur(14px);
+  position: relative;
+  z-index: 40;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 
@@ -470,9 +462,10 @@ a:hover {
   transform: translateY(-1px);
 }
 
-/* Main Shell (offset by 64px icon rail on desktop) */
+/* Main Content Frame next to 64px rail */
 .app-frame {
-  padding-left: 64px;
+  flex: 1;
+  min-width: 0;
 }
 
 .shell {
@@ -482,10 +475,6 @@ a:hover {
 }
 
 @media (max-width: 900px) {
-  .app-frame {
-    padding-left: 0;
-  }
-
   .shell {
     padding: 20px 16px 48px;
   }
@@ -495,11 +484,10 @@ a:hover {
 .hero-art-banner {
   position: relative;
   width: 100%;
-  height: 184px;
+  height: 180px;
   border-radius: var(--r-md);
   overflow: hidden;
   border: 1px solid var(--line);
-  margin-bottom: 4px;
 }
 
 .hero-art-banner img {
@@ -515,13 +503,13 @@ a:hover {
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(12, 11, 10, 0.86) 0%,
-    rgba(12, 11, 10, 0.28) 55%,
-    rgba(12, 11, 10, 0.12) 100%
+    rgba(12, 11, 10, 0.72) 0%,
+    rgba(12, 11, 10, 0.1) 55%,
+    transparent 100%
   );
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 12px 16px;
 }
 
@@ -536,7 +524,7 @@ a:hover {
 .room-cover-wrap {
   position: relative;
   margin: -24px -24px 0;
-  height: 148px;
+  height: 144px;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
 }
@@ -553,19 +541,27 @@ a:hover {
   transform: scale(1.03);
 }
 
-.room-cover-overlay {
+.room-cover-badge {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    var(--surface) 0%,
-    rgba(12, 11, 10, 0.45) 55%,
-    rgba(12, 11, 10, 0.15) 100%
-  );
+  top: 12px;
+  left: 16px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #f4efe6;
+  background: rgba(12, 11, 10, 0.78);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(244, 239, 230, 0.2);
+  border-radius: var(--r-xs);
+  padding: 3px 8px;
+}
+
+.room-meta-bar {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .rail-scene-thumb {
@@ -839,22 +835,26 @@ a:hover {
 
 .room-comp-tag {
   font-family: var(--mono);
-  font-size: 0.74rem;
-  color: var(--ink);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
   background: var(--surface-2);
   border: 1px solid var(--line-hi);
   border-radius: var(--r-xs);
   padding: 3px 8px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .room-track-pill {
   font-family: var(--mono);
   font-size: 0.72rem;
+  font-weight: 500;
   color: var(--room-accent);
   background: var(--room-soft);
+  border: 1px solid color-mix(in srgb, var(--room-accent) 28%, transparent);
   border-radius: var(--r-xs);
   padding: 3px 8px;
+  white-space: nowrap;
 }
 
 .room-name {
@@ -1535,7 +1535,7 @@ a:hover {
   border-radius: var(--r-lg);
   padding: 20px;
   position: sticky;
-  top: 78px;
+  top: 24px;
 }
 
 .rail-title {
