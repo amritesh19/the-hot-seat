@@ -18,6 +18,7 @@ import {
   XIcon,
 } from "./Icons";
 import { SourceTheater, type VideoClipTarget } from "./SourceTheater";
+import { RoomEmblem } from "./RoomEmblems";
 
 type RoundPhase = "decide" | "pushback" | "verdict";
 
@@ -76,6 +77,15 @@ export function HotSeatApp() {
       // ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (activeRoomId) {
+      document.documentElement.setAttribute("data-room", activeRoomId);
+    } else {
+      document.documentElement.removeAttribute("data-room");
+    }
+  }, [activeRoomId]);
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -231,6 +241,20 @@ export function HotSeatApp() {
     [progress]
   );
 
+  const candidateRank = useMemo(() => {
+    if (roomsCleared === 0) return "Unranked";
+    if (overallReadiness >= 82 && roomsCleared >= 3) return "VP Bar-Raiser";
+    if (overallReadiness >= 68) return "Staff / Director";
+    return "Senior IC";
+  }, [roomsCleared, overallReadiness]);
+
+  const ROOM_COLOR_HEX: Record<string, string> = {
+    "faang-ai-evals": "#eb5e38",
+    "series-b-growth": "#32b996",
+    "hostile-stakeholder": "#e0a33e",
+    "leadership-screen": "#d4a656",
+  };
+
   const nextUnfinishedRoom = useMemo(
     () => ROOMS.find((r) => !progress[r.id]?.completed) ?? ROOMS[0],
     [progress]
@@ -256,8 +280,9 @@ export function HotSeatApp() {
       <header className="topbar">
         <div className="topbar-inner">
           <button type="button" className="brand" onClick={exitToLobby}>
+            <span className="brand-mark" aria-hidden="true">H</span>
             <span className="brand-title">The Hot Seat</span>
-            <span className="brand-sub">PM &amp; AI PM interview practice</span>
+            <span className="brand-sub">PM &amp; AI PM interview gauntlet</span>
           </button>
 
           <div className="nav-actions">
@@ -290,17 +315,24 @@ export function HotSeatApp() {
         {!activeRoom && (
           <>
             <section className="lobby-header">
-              <div className="lobby-intro">
+              <div className="lobby-intro anim-in">
                 <div>
-                  <div className="kicker-label">Grounded in 166 Growth Podcast transcripts</div>
+                  <span className="studio-tag">
+                    166 Growth Podcast transcripts · Real hiring rubrics
+                  </span>
                   <h1 className="hero-title">
-                    Practice high-stakes product calls before the real room.
+                    Step into the chair. <em>Survive the pushback.</em>
                   </h1>
                   <p className="hero-lead">
-                    Choose an interview or executive-review room below. You’ll make a call under a
-                    clock, defend it against live interviewer pushback, and see the exact
-                    timestamped rubric and YouTube clip from hiring managers.
+                    Pick a room below. You’ll make a product call under pressure, defend it when a
+                    VP or Bar-Raiser interrupts you, and unlock the exact timestamped YouTube
+                    receipt of what top operators say instead.
                   </p>
+                </div>
+
+                <div className="hero-quote-peek">
+                  <strong>Tonight’s warm-up:</strong> “Why shouldn’t we give leadership a single
+                  1-to-5 AI quality score on the weekly dashboard?” — <em>Room 01 · Round 1</em>
                 </div>
 
                 <div>
@@ -311,78 +343,113 @@ export function HotSeatApp() {
                   >
                     <span>
                       {roomsCleared > 0
-                        ? `Continue with ${nextUnfinishedRoom.title}`
-                        : `Start ${nextUnfinishedRoom.title}`}
+                        ? `Continue ${nextUnfinishedRoom.title}`
+                        : `Take the chair: ${nextUnfinishedRoom.title}`}
                     </span>
                     <ArrowRightIcon size={15} />
                   </button>
                 </div>
               </div>
 
-              <aside className="readiness-card">
+              <aside className="readiness-card anim-in" style={{ animationDelay: "60ms" }}>
                 <div className="readiness-head">
                   <div>
-                    <div className="kicker-label">Calibration readiness</div>
+                    <div className="kicker-label">Candidate dossier</div>
                     <div className="readiness-score-big">
                       {overallReadiness}
                       <span style={{ fontSize: "1.25rem", color: "var(--ink-muted)" }}>/100</span>
                     </div>
                   </div>
-                  <span className="room-comp-tag">
-                    {roomsCleared} of {ROOMS.length} cleared
-                  </span>
+                  <span className="rank-badge">{candidateRank}</span>
                 </div>
 
                 <div className="meter-list">
                   {ROOMS.map((room) => {
                     const p = progress[room.id];
                     const score = p?.bestScore ?? 0;
+                    const barColor = ROOM_COLOR_HEX[room.id] ?? "var(--accent)";
                     return (
                       <div key={room.id} className="meter-row">
                         <div className="meter-label-row">
-                          <span>{room.track}</span>
-                          <span style={{ color: "var(--ink-muted)" }}>
-                            {p ? `${score}%` : "Not started"}
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: 999,
+                                background: barColor,
+                                display: "inline-block",
+                              }}
+                            />
+                            <span>{room.track}</span>
+                          </span>
+                          <span style={{ color: p ? "var(--ink)" : "var(--ink-muted)" }}>
+                            {p ? `${score}%` : "Ready"}
                           </span>
                         </div>
                         <div className="meter-track">
-                          <div className="meter-fill" style={{ width: `${score}%` }} />
+                          <div
+                            className="meter-fill"
+                            style={{ width: `${score}%`, background: barColor }}
+                          />
                         </div>
                       </div>
                     );
                   })}
                 </div>
+
+                <div className="kicker-label" style={{ paddingTop: 8, borderTop: "1px solid var(--line)" }}>
+                  {roomsCleared} of {ROOMS.length} rooms cleared · Pick any room to start
+                </div>
               </aside>
             </section>
 
             <div className="section-bar">
-              <h2 className="section-title">Interview rooms</h2>
+              <h2 className="section-title">Choose your room</h2>
               <span className="kicker-label">3 escalating rounds per room · ~4 mins</span>
             </div>
 
             <section className="rooms-grid">
-              {ROOMS.map((room) => {
+              {ROOMS.map((room, idx) => {
                 const p = progress[room.id];
+                const teaser = room.rounds[0]?.pushbackLine;
                 return (
-                  <article key={room.id} className="room-card">
+                  <article
+                    key={room.id}
+                    className="room-card"
+                    data-room={room.id}
+                    style={{ animationDelay: `${idx * 65}ms` }}
+                  >
                     <div>
-                      <div className="room-card-meta">
-                        <span>{room.track}</span>
+                      <div className="room-card-top">
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <span className="room-emblem-wrap">
+                            <RoomEmblem roomId={room.id} />
+                          </span>
+                          <div>
+                            <span className="room-track-pill">{room.track}</span>
+                          </div>
+                        </div>
                         <span className="room-comp-tag">{room.targetComp}</span>
                       </div>
                       <h3 className="room-name">{room.title}</h3>
                       <p className="room-hook">{room.subtitle}</p>
                     </div>
 
+                    {teaser && (
+                      <div className="room-teaser">{teaser}</div>
+                    )}
+
                     <div className="room-panel-line">
-                      Panelists: {room.panelists.join(" · ")}
+                      Panel: {room.panelists.join(" · ")}
                     </div>
 
                     <div className="room-foot">
                       <span className={`room-status ${p?.completed ? "cleared" : ""}`}>
                         {p?.completed
                           ? `Best ${p.bestScore}/100 · ${p.signalsCount}/3 signals`
-                          : "3 rounds"}
+                          : "3 rounds · Ready"}
                       </span>
                       <button
                         type="button"
@@ -403,7 +470,22 @@ export function HotSeatApp() {
         {/* ================= ACTIVE GAUNTLET ================= */}
         {activeRoom && activeRound && !showDebrief && (
           <div className="gauntlet-layout">
-            <section className="stage-card">
+            <section className="stage-card anim-in" key={`${activeRound.id}-${phase}`}>
+              {phase !== "verdict" && (
+                <div className="heat-rail" aria-hidden="true">
+                  <div
+                    className={`heat-rail-fill ${
+                      secondsLeft <= 15 && secondsLeft > 0 && timerOn ? "urgent" : ""
+                    }`}
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.round((secondsLeft / (phase === "decide" ? 90 : 45)) * 100)
+                      )}%`,
+                    }}
+                  />
+                </div>
+              )}
               <div className="stage-header">
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                   <span style={{ fontSize: "0.86rem", fontWeight: 600 }}>{activeRoom.title}</span>
@@ -690,19 +772,27 @@ export function HotSeatApp() {
                   </div>
 
                   <div className={`verdict-banner ${currentEval.verdictTier}`}>
-                    <div className="verdict-kicker">
-                      Round {activeRound.roundNumber} score · {currentEval.score}/100
+                    <div className="verdict-top-flex">
+                      <div>
+                        <div className="verdict-kicker">
+                          Round {activeRound.roundNumber} calibration
+                        </div>
+                        <h3
+                          style={{
+                            fontFamily: "var(--serif)",
+                            fontSize: "1.65rem",
+                            fontWeight: 400,
+                            margin: "0 0 8px",
+                          }}
+                        >
+                          {currentEval.verdictHeadline}
+                        </h3>
+                      </div>
+                      <div className="score-stamp">
+                        {currentEval.score}
+                        <span style={{ fontSize: "1rem", color: "var(--ink-muted)" }}>/100</span>
+                      </div>
                     </div>
-                    <h3
-                      style={{
-                        fontFamily: "var(--serif)",
-                        fontSize: "1.6rem",
-                        fontWeight: 400,
-                        margin: "0 0 8px",
-                      }}
-                    >
-                      {currentEval.verdictHeadline}
-                    </h3>
 
                     {currentEval.redFlagTriggered && (
                       <div className="verdict-callout" style={{ color: "var(--neg)" }}>

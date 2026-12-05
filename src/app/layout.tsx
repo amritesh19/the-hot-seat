@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "The Hot Seat — PM & AI PM Interview Practice",
+  title: "The Hot Seat — Grounded PM & AI PM Interview Gauntlet",
   description:
-    "Practice high-stakes PM and AI PM interview calls, respond to live executive pushback, and review timestamped hiring-manager rubrics from The Growth Podcast.",
+    "Step into the interview chair. Make high-stakes PM & AI PM calls under pressure, survive real-time VP pushback, and unlock timestamped YouTube receipts from The Growth Podcast.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
