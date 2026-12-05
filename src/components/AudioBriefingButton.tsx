@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { PauseIcon, SquareIcon, VolumeIcon } from "./Icons";
 
 interface AudioBriefingButtonProps {
   text: string;
   label?: string;
   resetKey: string;
-  compact?: boolean;
 }
 
 function splitIntoChunks(input: string): string[] {
@@ -29,9 +29,8 @@ function splitIntoChunks(input: string): string[] {
 
 export function AudioBriefingButton({
   text,
-  label = "Listen to Case & Question",
+  label = "Listen",
   resetKey,
-  compact = false,
 }: AudioBriefingButtonProps) {
   const [supported, setSupported] = useState(true);
   const [status, setStatus] = useState<"idle" | "playing" | "paused">("idle");
@@ -52,7 +51,6 @@ export function AudioBriefingButton({
     setStatus("idle");
   };
 
-  // Stop narration when round/phase/text resets or on unmount
   useEffect(() => {
     return () => {
       sessionRef.current += 1;
@@ -76,8 +74,9 @@ export function AudioBriefingButton({
 
     const voices = synth.getVoices();
     const preferredVoice =
-      voices.find((v) => v.lang.startsWith("en") && /natural|google|samantha|daniel|aria|jenny/i.test(v.name)) ??
-      voices.find((v) => v.lang.startsWith("en"));
+      voices.find(
+        (v) => v.lang.startsWith("en") && /natural|google|samantha|daniel|aria|jenny/i.test(v.name)
+      ) ?? voices.find((v) => v.lang.startsWith("en"));
 
     setStatus("playing");
 
@@ -137,51 +136,53 @@ export function AudioBriefingButton({
   };
 
   if (!supported) {
-    return (
-      <span className="audio-unsupported">
-        Audio narration unavailable in this browser
-      </span>
-    );
+    return <span className="audio-unsupported">Audio unavailable</span>;
   }
 
   return (
-    <div className={`audio-control-group ${compact ? "compact" : ""}`}>
+    <div className="audio-control-group">
       <button
         type="button"
         className={`audio-btn ${status !== "idle" ? "active" : ""}`}
         onClick={handlePrimaryClick}
         aria-label={status === "playing" ? "Pause audio" : label}
       >
-        <span className={`audio-bars ${status === "playing" ? "animating" : ""}`} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-        <span>
-          {status === "idle"
-            ? label
-            : status === "playing"
-            ? "Pause Audio"
-            : "Resume Audio"}
-        </span>
+        {status === "playing" ? (
+          <>
+            <PauseIcon size={14} />
+            <span className="audio-bars animating" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>Pause</span>
+          </>
+        ) : status === "paused" ? (
+          <>
+            <VolumeIcon size={14} />
+            <span>Resume</span>
+          </>
+        ) : (
+          <>
+            <VolumeIcon size={14} />
+            <span>{label}</span>
+          </>
+        )}
       </button>
 
       {status !== "idle" && (
-        <button
-          type="button"
-          className="ghost-pill"
-          onClick={stopSpeech}
-          aria-label="Stop audio"
-        >
-          Stop
+        <button type="button" className="ghost-btn" onClick={stopSpeech} aria-label="Stop audio">
+          <SquareIcon size={12} />
+          <span>Stop</span>
         </button>
       )}
 
       <button
         type="button"
-        className="ghost-pill"
+        className="ghost-btn"
         onClick={cycleRate}
-        title="Change playback speed"
+        title="Playback speed"
+        style={{ fontFamily: "var(--mono)", fontVariantNumeric: "tabular-nums" }}
       >
         {rate}×
       </button>

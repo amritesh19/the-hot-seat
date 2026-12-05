@@ -3,8 +3,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { ROOMS, type RoomData } from "@/data/rooms";
 import { evaluateRound, type RoundEvaluation } from "@/lib/grading";
-import { SourceTheater, type VideoClipTarget } from "./SourceTheater";
 import { AudioBriefingButton } from "./AudioBriefingButton";
+import {
+  AlertIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  ClockIcon,
+  ExternalLinkIcon,
+  HelpIcon,
+  MoonIcon,
+  PlayIcon,
+  SunIcon,
+  XIcon,
+} from "./Icons";
+import { SourceTheater, type VideoClipTarget } from "./SourceTheater";
 
 type RoundPhase = "decide" | "pushback" | "verdict";
 
@@ -39,7 +52,7 @@ export function HotSeatApp() {
   const [selectedCounterId, setSelectedCounterId] = useState<string | null>(null);
 
   const [timerOn, setTimerOn] = useState(true);
-  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [secondsLeft, setSecondsLeft] = useState(90);
 
   const [roundEvals, setRoundEvals] = useState<RoundEvaluation[]>([]);
   const [showDebrief, setShowDebrief] = useState(false);
@@ -48,7 +61,6 @@ export function HotSeatApp() {
   const [includeChoicesAudio, setIncludeChoicesAudio] = useState(false);
   const [showDefenseBox, setShowDefenseBox] = useState(false);
 
-  // Hydrate theme & progress
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_KEY);
@@ -83,7 +95,6 @@ export function HotSeatApp() {
 
   const activeRound = activeRoom && !showDebrief ? activeRoom.rounds[roundIndex] : null;
 
-  // 60-second pressure countdown during decide/pushback
   useEffect(() => {
     if (!activeRound || !timerOn || phase === "verdict") return;
     if (secondsLeft <= 0) return;
@@ -92,6 +103,27 @@ export function HotSeatApp() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [activeRound, timerOn, phase, secondsLeft]);
+
+  // Keyboard shortcuts: A/B/C in Step 1, 1/2/3 in Step 2 (ignored inside textarea/input)
+  useEffect(() => {
+    if (!activeRound || clipTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const key = e.key.toUpperCase();
+      if (phase === "decide" && (key === "A" || key === "B" || key === "C")) {
+        const match = activeRound.options.find((o) => o.key === key);
+        if (match) setSelectedOptionId(match.id);
+      } else if (phase === "pushback" && (key === "1" || key === "2" || key === "3")) {
+        const match = activeRound.counterOptions.find((c) => c.key === key);
+        if (match) setSelectedCounterId(match.id);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeRound, phase, clipTarget]);
 
   const enterRoom = (room: RoomData) => {
     setActiveRoomId(room.id);
@@ -140,7 +172,6 @@ export function HotSeatApp() {
     setRoundEvals(updatedEvals);
     setPhase("verdict");
 
-    // If this was round 3, persist room progress
     if (roundIndex === activeRoom.rounds.length - 1) {
       const avg = Math.round(
         updatedEvals.reduce((sum, ev) => sum + ev.score, 0) / updatedEvals.length
@@ -188,7 +219,6 @@ export function HotSeatApp() {
     }
   };
 
-  // Global aggregate stats for Lobby Readiness card
   const overallReadiness = useMemo(() => {
     const completedRooms = ROOMS.map((r) => progress[r.id]).filter(Boolean);
     if (completedRooms.length === 0) return 0;
@@ -198,6 +228,11 @@ export function HotSeatApp() {
 
   const roomsCleared = useMemo(
     () => ROOMS.filter((r) => progress[r.id]?.completed).length,
+    [progress]
+  );
+
+  const nextUnfinishedRoom = useMemo(
+    () => ROOMS.find((r) => !progress[r.id]?.completed) ?? ROOMS[0],
     [progress]
   );
 
@@ -221,25 +256,29 @@ export function HotSeatApp() {
       <header className="topbar">
         <div className="topbar-inner">
           <button type="button" className="brand" onClick={exitToLobby}>
-            <span className="brand-live-dot" />
-            <span>
-              <span className="brand-title">The Hot Seat</span>{" "}
-              <span className="brand-sub">· PM &amp; AI PM Interview Gauntlet</span>
-            </span>
+            <span className="brand-title">The Hot Seat</span>
+            <span className="brand-sub">PM &amp; AI PM interview practice</span>
           </button>
 
           <div className="nav-actions">
             {activeRoom && (
-              <button type="button" className="ghost-pill" onClick={exitToLobby}>
-                ← All Rooms
+              <button type="button" className="ghost-btn" onClick={exitToLobby}>
+                <ArrowLeftIcon size={14} />
+                <span>All rooms</span>
               </button>
             )}
-            <button type="button" className="ghost-pill" onClick={toggleTheme}>
-              {theme === "dark" ? "Light Mode" : "Dark Mode"}
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <SunIcon size={14} /> : <MoonIcon size={14} />}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
             {!activeRoom && roomsCleared > 0 && (
-              <button type="button" className="ghost-pill" onClick={resetAllProgress}>
-                Reset Score
+              <button type="button" className="ghost-btn" onClick={resetAllProgress}>
+                Reset progress
               </button>
             )}
           </div>
@@ -247,58 +286,51 @@ export function HotSeatApp() {
       </header>
 
       <main className="shell">
-        {/* ================= LOBBY VIEW ================= */}
+        {/* ================= LOBBY DESK ================= */}
         {!activeRoom && (
           <>
-            <section className="hero-grid">
-              <div className="hero-card">
+            <section className="lobby-header">
+              <div className="lobby-intro">
                 <div>
-                  <div className="eyebrow">
-                    <span>● LIVE INTERVIEW &amp; EXEC-REVIEW SIMULATOR</span>
-                  </div>
+                  <div className="kicker-label">Grounded in 166 Growth Podcast transcripts</div>
                   <h1 className="hero-title">
-                    Face the VP pushback.
-                    <br />
-                    <em>Beat the hiring rubric.</em>
+                    Practice high-stakes product calls before the real room.
                   </h1>
                   <p className="hero-lead">
-                    Pick a high-stakes room, make the tactical call under a 60-second clock, survive
-                    a real-time interruption from the interviewer or CEO, and get graded against
-                    exact timestamped rubrics from hiring managers on{" "}
-                    <strong>The Growth Podcast</strong>.
+                    Choose an interview or executive-review room below. You’ll make a call under a
+                    clock, defend it against live interviewer pushback, and see the exact
+                    timestamped rubric and YouTube clip from hiring managers.
                   </p>
                 </div>
 
-                <div className="trust-strip">
-                  <span className="trust-chip">
-                    <strong>12</strong> Escalating Rounds
-                  </span>
-                  <span className="trust-chip">
-                    <strong>9</strong> Operator Panelists
-                  </span>
-                  <span className="trust-chip">
-                    <strong>100%</strong> Timestamped YouTube Receipts
-                  </span>
-                  <span className="trust-chip">
-                    Target Roles: <strong>$220K–$950K+</strong>
-                  </span>
+                <div>
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => enterRoom(nextUnfinishedRoom)}
+                  >
+                    <span>
+                      {roomsCleared > 0
+                        ? `Continue with ${nextUnfinishedRoom.title}`
+                        : `Start ${nextUnfinishedRoom.title}`}
+                    </span>
+                    <ArrowRightIcon size={15} />
+                  </button>
                 </div>
               </div>
 
               <aside className="readiness-card">
-                <div>
-                  <div className="readiness-head">
-                    <div>
-                      <div className="readiness-score-sub">Candidate Readiness</div>
-                      <div className="readiness-score-big">
-                        {overallReadiness}
-                        <span style={{ fontSize: "1.4rem", color: "var(--ink-dim)" }}>/100</span>
-                      </div>
+                <div className="readiness-head">
+                  <div>
+                    <div className="kicker-label">Calibration readiness</div>
+                    <div className="readiness-score-big">
+                      {overallReadiness}
+                      <span style={{ fontSize: "1.25rem", color: "var(--ink-muted)" }}>/100</span>
                     </div>
-                    <span className="room-badge">
-                      {roomsCleared}/{ROOMS.length} Rooms Cleared
-                    </span>
                   </div>
+                  <span className="room-comp-tag">
+                    {roomsCleared} of {ROOMS.length} cleared
+                  </span>
                 </div>
 
                 <div className="meter-list">
@@ -309,7 +341,9 @@ export function HotSeatApp() {
                       <div key={room.id} className="meter-row">
                         <div className="meter-label-row">
                           <span>{room.track}</span>
-                          <span>{p ? `${score}%` : "Unattempted"}</span>
+                          <span style={{ color: "var(--ink-muted)" }}>
+                            {p ? `${score}%` : "Not started"}
+                          </span>
                         </div>
                         <div className="meter-track">
                           <div className="meter-fill" style={{ width: `${score}%` }} />
@@ -318,33 +352,12 @@ export function HotSeatApp() {
                     );
                   })}
                 </div>
-
-                <div
-                  style={{
-                    fontFamily: "var(--mono)",
-                    fontSize: "0.72rem",
-                    color: "var(--ink-dim)",
-                    borderTop: "1px solid var(--line)",
-                    paddingTop: 12,
-                  }}
-                >
-                  Every red flag and ideal answer links directly to the exact YouTube second where
-                  the hiring manager explained why.
-                </div>
               </aside>
             </section>
 
             <div className="section-bar">
-              <h2 className="section-title">Choose Your Room</h2>
-              <span
-                style={{
-                  fontFamily: "var(--mono)",
-                  fontSize: "0.75rem",
-                  color: "var(--ink-dim)",
-                }}
-              >
-                3 escalating rounds per room · ~4 mins each
-              </span>
+              <h2 className="section-title">Interview rooms</h2>
+              <span className="kicker-label">3 escalating rounds per room · ~4 mins</span>
             </div>
 
             <section className="rooms-grid">
@@ -353,43 +366,31 @@ export function HotSeatApp() {
                 return (
                   <article key={room.id} className="room-card">
                     <div>
-                      <div className="room-card-top">
-                        <span className="room-badge">
-                          {room.num} · {room.track}
-                        </span>
-                        <span className="room-comp">{room.targetComp}</span>
+                      <div className="room-card-meta">
+                        <span>{room.track}</span>
+                        <span className="room-comp-tag">{room.targetComp}</span>
                       </div>
                       <h3 className="room-name">{room.title}</h3>
                       <p className="room-hook">{room.subtitle}</p>
                     </div>
 
-                    <div>
-                      <div className="room-meta-row" style={{ marginBottom: 10 }}>
-                        <span>{room.difficulty}</span>
-                        <span>·</span>
-                        <span>{room.timerSeconds}s Clock</span>
-                      </div>
-                      <div className="room-panel-list">
-                        {room.panelists.map((guest) => (
-                          <span key={guest} className="panel-chip">
-                            {guest}
-                          </span>
-                        ))}
-                      </div>
+                    <div className="room-panel-line">
+                      Panelists: {room.panelists.join(" · ")}
                     </div>
 
                     <div className="room-foot">
                       <span className={`room-status ${p?.completed ? "cleared" : ""}`}>
                         {p?.completed
-                          ? `BEST: ${p.bestScore}/100 · ${p.signalsCount}/3 SIGNALS`
-                          : "READY TO ENTER"}
+                          ? `Best ${p.bestScore}/100 · ${p.signalsCount}/3 signals`
+                          : "3 rounds"}
                       </span>
                       <button
                         type="button"
-                        className="primary-btn"
+                        className={p?.completed ? "secondary-btn" : "primary-btn"}
                         onClick={() => enterRoom(room)}
                       >
-                        {p?.completed ? "Replay Room →" : "Enter Room →"}
+                        <span>{p?.completed ? "Replay room" : "Enter room"}</span>
+                        <ArrowRightIcon size={14} />
                       </button>
                     </div>
                   </article>
@@ -399,15 +400,13 @@ export function HotSeatApp() {
           </>
         )}
 
-        {/* ================= ACTIVE GAUNTLET VIEW ================= */}
+        {/* ================= ACTIVE GAUNTLET ================= */}
         {activeRoom && activeRound && !showDebrief && (
           <div className="gauntlet-layout">
             <section className="stage-card">
               <div className="stage-header">
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                  <span className="eyebrow" style={{ marginBottom: 0 }}>
-                    {activeRoom.num} · {activeRoom.title}
-                  </span>
+                  <span style={{ fontSize: "0.86rem", fontWeight: 600 }}>{activeRoom.title}</span>
                   <div className="round-pills">
                     {activeRoom.rounds.map((r, idx) => {
                       const cls =
@@ -418,8 +417,8 @@ export function HotSeatApp() {
                           : "round-pill";
                       return (
                         <span key={r.id} className={cls}>
-                          R{r.roundNumber}
-                          {roundEvals[idx] ? ` (${roundEvals[idx].score})` : ""}
+                          Round {r.roundNumber}
+                          {roundEvals[idx] ? ` · ${roundEvals[idx].score}` : ""}
                         </span>
                       );
                     })}
@@ -430,15 +429,18 @@ export function HotSeatApp() {
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <button
                       type="button"
-                      className={`ghost-pill ${timerOn ? "active" : ""}`}
+                      className={`ghost-btn ${timerOn ? "active" : ""}`}
                       onClick={() => setTimerOn((v) => !v)}
-                      title="Toggle pressure timer"
                     >
-                      {timerOn ? "Timer: ON" : "Timer: PAUSED"}
+                      {timerOn ? "Pause clock" : "Resume clock"}
                     </button>
-                    <div className={`timer-pill ${secondsLeft <= 15 && secondsLeft > 0 && timerOn ? "urgent" : ""}`}>
-                      <span>⏱</span>
-                      <span>{secondsLeft === 0 ? "00:00 · Untimed" : formatClock(secondsLeft)}</span>
+                    <div
+                      className={`timer-pill ${
+                        secondsLeft <= 15 && secondsLeft > 0 && timerOn ? "urgent" : ""
+                      }`}
+                    >
+                      <ClockIcon size={14} />
+                      <span>{secondsLeft === 0 ? "Untimed" : formatClock(secondsLeft)}</span>
                     </div>
                   </div>
                 )}
@@ -447,10 +449,8 @@ export function HotSeatApp() {
               <div className="brief-meta-row">
                 <div className="brief-who">
                   <div className="interviewer-avatar-sm">{activeRound.interviewerInitials}</div>
-                  <div>
-                    <div className="interviewer-role" style={{ color: "var(--ink-soft)" }}>
-                      {activeRound.stageLabel} · {activeRound.interviewerName}
-                    </div>
+                  <div className="brief-role-text">
+                    {activeRound.stageLabel} · {activeRound.interviewerName}
                   </div>
                 </div>
 
@@ -459,25 +459,22 @@ export function HotSeatApp() {
                     text={caseAudioScript}
                     label="Listen"
                     resetKey={`${activeRound.id}-${phase}-${includeChoicesAudio}`}
-                    compact
                   />
                   {phase === "decide" && (
                     <button
                       type="button"
-                      className={`ghost-pill ${includeChoicesAudio ? "active" : ""}`}
+                      className={`ghost-btn ${includeChoicesAudio ? "active" : ""}`}
                       onClick={() => setIncludeChoicesAudio((v) => !v)}
-                      title="Also read options A, B, and C aloud"
+                      title="Include options A, B, and C when listening"
                     >
-                      {includeChoicesAudio ? "✓ +Options" : "+Options"}
+                      {includeChoicesAudio ? "Reading options A–C" : "+ Options A–C"}
                     </button>
                   )}
                 </div>
               </div>
 
               <h2 className="prompt-title">{activeRound.promptTitle}</h2>
-              <p className="prompt-context" style={{ marginBottom: 14 }}>
-                {activeRound.scenario}
-              </p>
+              <p className="prompt-context">{activeRound.scenario}</p>
 
               <div className="fact-strip">
                 {activeRound.telemetry.map((t) => (
@@ -488,19 +485,22 @@ export function HotSeatApp() {
                 {activeRound.contextNotes.length > 0 && (
                   <button
                     type="button"
-                    className={`ghost-pill ${showContextNotes ? "active" : ""}`}
+                    className={`ghost-btn ${showContextNotes ? "active" : ""}`}
                     onClick={() => setShowContextNotes((v) => !v)}
                   >
-                    {showContextNotes
-                      ? "Hide Terms ×"
-                      : `? Key Terms (${activeRound.contextNotes.length})`}
+                    <HelpIcon size={14} />
+                    <span>
+                      {showContextNotes
+                        ? "Hide key terms"
+                        : `Explain ${activeRound.contextNotes.length} key terms`}
+                    </span>
                   </button>
                 )}
               </div>
 
               {showContextNotes && activeRound.contextNotes.length > 0 && (
                 <div className="decoder-box">
-                  <div className="decoder-grid" style={{ marginTop: 0 }}>
+                  <div className="decoder-grid">
                     {activeRound.contextNotes.map((note) => (
                       <div key={note.term} className="decoder-item">
                         <div className="decoder-term">{note.term}</div>
@@ -511,14 +511,12 @@ export function HotSeatApp() {
                 </div>
               )}
 
-              {/* PHASE 1: DECIDE + PROGRESSIVE WRITTEN DEFENSE */}
+              {/* STEP 1: INITIAL CALL */}
               {phase === "decide" && (
                 <>
                   <div className="step-kicker">
-                    <span>Step 1 of 3 · Pick Your Initial Call</span>
-                    <span style={{ color: "var(--ink-dim)", fontWeight: 400 }}>
-                      Choose A, B, or C
-                    </span>
+                    <span>Step 1 of 3 · Pick your initial call</span>
+                    <span className="step-hint">Press A, B, or C</span>
                   </div>
 
                   <div className="options-stack">
@@ -539,33 +537,27 @@ export function HotSeatApp() {
                   </div>
 
                   {selectedOptionId && (
-                    <div style={{ marginBottom: 18 }}>
+                    <div style={{ marginBottom: 16 }}>
                       {!showDefenseBox ? (
                         <button
                           type="button"
-                          className="ghost-pill"
+                          className="ghost-btn"
                           onClick={() => setShowDefenseBox(true)}
                         >
-                          + Add Optional 60s Written Defense (+15 pts bonus)
+                          Add optional 60s written defense (+15 pts)
                         </button>
                       ) : (
                         <div className="defense-box" style={{ marginBottom: 0 }}>
                           <div className="defense-head">
-                            <span
-                              style={{
-                                fontFamily: "var(--mono)",
-                                fontSize: "0.74rem",
-                                color: "var(--gold)",
-                              }}
-                            >
+                            <span style={{ fontSize: "0.84rem", fontWeight: 500 }}>
                               {activeRound.defensePrompt}
                             </span>
                             <button
                               type="button"
-                              className="ghost-pill"
+                              className="ghost-btn"
                               onClick={() => setShowDefenseBox(false)}
                             >
-                              Collapse
+                              Hide
                             </button>
                           </div>
                           <textarea
@@ -581,8 +573,8 @@ export function HotSeatApp() {
                               );
                               return (
                                 <span key={sig.id} className={`hint-chip ${hit ? "hit" : ""}`}>
-                                  {hit ? "✓ " : "○ "}
-                                  {sig.label}
+                                  {hit && <CheckIcon size={12} />}
+                                  <span>{sig.label}</span>
                                 </span>
                               );
                             })}
@@ -599,60 +591,55 @@ export function HotSeatApp() {
                       disabled={!selectedOptionId}
                       onClick={startPushback}
                     >
-                      {selectedOptionId
-                        ? "Lock Call & Face Pushback →"
-                        : "Select Option A, B, or C First"}
+                      <span>
+                        {selectedOptionId
+                          ? "Lock call and face pushback"
+                          : "Select Option A, B, or C"}
+                      </span>
+                      <ArrowRightIcon size={15} />
                     </button>
                   </div>
                 </>
               )}
 
-              {/* PHASE 2: REAL-TIME VP / INTERVIEWER PUSHBACK */}
+              {/* STEP 2: REAL-TIME PUSHBACK */}
               {phase === "pushback" && (
                 <>
                   <div className="step-kicker">
-                    <span>Step 2 of 3 · Survive the Interruption</span>
-                    <span style={{ color: "var(--ink-dim)", fontWeight: 400 }}>
-                      Respond to pushback
-                    </span>
+                    <span>Step 2 of 3 · Survive the interruption</span>
+                    <span className="step-hint">Press 1, 2, or 3</span>
                   </div>
+
                   <div className="pushback-card">
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 10,
-                        flexWrap: "wrap",
-                        marginBottom: 8,
-                      }}
-                    >
-                      <div className="pushback-tag" style={{ marginBottom: 0 }}>
-                        ⚡ REAL-TIME PUSHBACK · {activeRound.pushbackSpeaker}
+                    <div className="pushback-head">
+                      <div className="pushback-tag">
+                        <AlertIcon size={15} />
+                        <span>{activeRound.pushbackSpeaker}</span>
                       </div>
                       <AudioBriefingButton
                         text={`${activeRound.pushbackSpeaker} ${activeRound.pushbackLine} ${activeRound.pushbackContext}`}
-                        label="Listen to Pushback"
+                        label="Listen to pushback"
                         resetKey={`${activeRound.id}-pushback`}
-                        compact
                       />
                     </div>
                     <p className="pushback-quote">{activeRound.pushbackLine}</p>
-                    <div style={{ fontSize: "0.88rem", color: "var(--ink-soft)" }}>
+                    <div style={{ fontSize: "0.86rem", color: "var(--ink-soft)" }}>
                       {activeRound.pushbackContext}
                     </div>
                   </div>
 
                   <div
                     style={{
-                      fontFamily: "var(--mono)",
-                      fontSize: "0.74rem",
-                      color: "var(--ink-dim)",
+                      fontSize: "0.82rem",
+                      color: "var(--ink-muted)",
                       marginBottom: 10,
                     }}
                   >
-                    You locked: <strong>{selectedOptObj?.key}. {selectedOptObj?.title}</strong>. Now
-                    respond to the pushback:
+                    You picked{" "}
+                    <strong style={{ color: "var(--ink)" }}>
+                      {selectedOptObj?.key}. {selectedOptObj?.title}
+                    </strong>
+                    . Respond to the pushback:
                   </div>
 
                   <div className="options-stack">
@@ -675,10 +662,11 @@ export function HotSeatApp() {
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                     <button
                       type="button"
-                      className="ghost-pill"
+                      className="ghost-btn"
                       onClick={() => setPhase("decide")}
                     >
-                      ← Edit Initial Call
+                      <ArrowLeftIcon size={14} />
+                      <span>Edit initial call</span>
                     </button>
                     <button
                       type="button"
@@ -686,29 +674,29 @@ export function HotSeatApp() {
                       disabled={!selectedCounterId}
                       onClick={submitFinalDefense}
                     >
-                      Submit Final Defense →
+                      <span>Submit final defense</span>
+                      <ArrowRightIcon size={15} />
                     </button>
                   </div>
                 </>
               )}
 
-              {/* PHASE 3: GROUNDED GRADING + YOUTUBE RECEIPT */}
+              {/* STEP 3: RUBRIC VERDICT & RECEIPT */}
               {phase === "verdict" && currentEval && (
                 <>
                   <div className="step-kicker">
-                    <span>Step 3 of 3 · Grounded Grade &amp; Receipt</span>
-                    <span style={{ color: "var(--ink-dim)", fontWeight: 400 }}>
-                      Rubric unsealed
-                    </span>
+                    <span>Step 3 of 3 · Grounded grade &amp; clip receipt</span>
+                    <span className="step-hint">Rubric unsealed</span>
                   </div>
+
                   <div className={`verdict-banner ${currentEval.verdictTier}`}>
                     <div className="verdict-kicker">
-                      ROUND {activeRound.roundNumber} GRADE · {currentEval.score}/100
+                      Round {activeRound.roundNumber} score · {currentEval.score}/100
                     </div>
                     <h3
                       style={{
                         fontFamily: "var(--serif)",
-                        fontSize: "1.65rem",
+                        fontSize: "1.6rem",
                         fontWeight: 400,
                         margin: "0 0 8px",
                       }}
@@ -717,61 +705,39 @@ export function HotSeatApp() {
                     </h3>
 
                     {currentEval.redFlagTriggered && (
-                      <div
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          background: "rgba(0,0,0,0.22)",
-                          color: "var(--neg)",
-                          fontSize: "0.88rem",
-                          marginTop: 8,
-                        }}
-                      >
-                        <strong>Red Flag Triggered:</strong> {currentEval.redFlagTriggered}
+                      <div className="verdict-callout" style={{ color: "var(--neg)" }}>
+                        <strong>Red flag triggered:</strong> {currentEval.redFlagTriggered}
                       </div>
                     )}
 
                     {currentEval.hiringSignalUnlocked && (
-                      <div
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          background: "rgba(0,0,0,0.2)",
-                          color: "var(--pos)",
-                          fontSize: "0.88rem",
-                          marginTop: 8,
-                        }}
-                      >
-                        <strong>Hiring Signal Unlocked:</strong> {currentEval.hiringSignalUnlocked}
+                      <div className="verdict-callout" style={{ color: "var(--pos)" }}>
+                        <strong>Hiring signal unlocked:</strong> {currentEval.hiringSignalUnlocked}
                       </div>
                     )}
 
                     <p style={{ margin: "10px 0 0", fontSize: "0.9rem", color: "var(--ink-soft)" }}>
-                      <strong>Move Up a Level:</strong> {currentEval.coachingFix}
+                      <strong style={{ color: "var(--ink)" }}>Next level fix:</strong>{" "}
+                      {currentEval.coachingFix}
                     </p>
                   </div>
 
                   <div className="rubric-card">
-                    <div className="rail-title">Timestamped Hiring-Manager Rubric</div>
+                    <div className="rail-title">Timestamped hiring-manager rubric</div>
                     {currentEval.criteriaResults.map(({ criterion, status, reason }) => (
                       <div key={criterion.id} className="rubric-row">
-                        <span className={`rubric-status-badge ${status}`}>{status}</span>
+                        <span className={`rubric-status-badge ${status}`}>
+                          {status === "hit" ? "Pass" : status === "partial" ? "Partial" : "Missed"}
+                        </span>
                         <div>
-                          <div style={{ fontWeight: 600, fontSize: "0.92rem" }}>
+                          <div style={{ fontWeight: 500, fontSize: "0.9rem" }}>
                             {criterion.label}
                           </div>
                           <div style={{ fontSize: "0.84rem", color: "var(--ink-soft)", marginTop: 2 }}>
                             {reason}
                           </div>
-                          <div
-                            style={{
-                              fontFamily: "var(--mono)",
-                              fontSize: "0.7rem",
-                              color: "var(--gold)",
-                              marginTop: 4,
-                            }}
-                          >
-                            Grounded in {criterion.guest} · [{criterion.timestamp}]
+                          <div className="kicker-label" style={{ marginTop: 4 }}>
+                            {criterion.guest} · {criterion.timestamp}
                           </div>
                         </div>
                       </div>
@@ -784,21 +750,20 @@ export function HotSeatApp() {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        gap: 10,
+                        gap: 12,
                         flexWrap: "wrap",
                       }}
                     >
-                      <div className="eyebrow" style={{ color: "var(--gold)" }}>
-                        WHAT TOP CANDIDATES SAY INSTEAD · {activeRound.receipt.guest}
+                      <div style={{ fontSize: "0.82rem", fontWeight: 600 }}>
+                        What top candidates say instead · {activeRound.receipt.guest}
                       </div>
                       <AudioBriefingButton
                         text={`What top candidates say instead: ${activeRound.receipt.whatTopCandidatesSay}. ${activeRound.receipt.guest} explains: ${activeRound.receipt.quote}`}
-                        label="Listen to Ideal Answer"
+                        label="Listen to ideal answer"
                         resetKey={`${activeRound.id}-verdict`}
-                        compact
                       />
                     </div>
-                    <p style={{ margin: "8px 0", fontSize: "0.94rem", fontWeight: 500 }}>
+                    <p style={{ margin: "10px 0 0", fontSize: "0.94rem", fontWeight: 500 }}>
                       {activeRound.receipt.whatTopCandidatesSay}
                     </p>
                     <blockquote className="receipt-quote">
@@ -810,16 +775,10 @@ export function HotSeatApp() {
                         alignItems: "center",
                         justifyContent: "space-between",
                         flexWrap: "wrap",
-                        gap: 10,
+                        gap: 12,
                       }}
                     >
-                      <span
-                        style={{
-                          fontFamily: "var(--mono)",
-                          fontSize: "0.72rem",
-                          color: "var(--ink-soft)",
-                        }}
-                      >
+                      <span className="kicker-label">
                         {activeRound.receipt.episodeTitle} ({activeRound.receipt.startTs}–
                         {activeRound.receipt.endTs})
                       </span>
@@ -837,36 +796,38 @@ export function HotSeatApp() {
                           })
                         }
                       >
-                        ▶ Watch Receipt Clip ({activeRound.receipt.startTs})
+                        <PlayIcon size={14} />
+                        <span>Watch receipt clip ({activeRound.receipt.startTs})</span>
                       </button>
                     </div>
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <button type="button" className="primary-btn" onClick={advanceRound}>
-                      {roundIndex + 1 < activeRoom.rounds.length
-                        ? `Escalate to Round ${roundIndex + 2} →`
-                        : "View Final Calibration Read →"}
+                      <span>
+                        {roundIndex + 1 < activeRoom.rounds.length
+                          ? `Continue to Round ${roundIndex + 2}`
+                          : "View final calibration debrief"}
+                      </span>
+                      <ArrowRightIcon size={15} />
                     </button>
                   </div>
                 </>
               )}
             </section>
 
-            {/* RIGHT RAIL: CALM ROUND ROADMAP & SCOREBOARD (NO SPOILERS) */}
+            {/* RIGHT RAIL: CALM ROADMAP & SCOREBOARD */}
             <aside className="rail-card">
-              <div className="rail-title">How This Round Works</div>
+              <div className="rail-title">How this round works</div>
               <div className="rail-step-list">
-                <div
-                  className={`rail-step ${
-                    phase === "decide" ? "active" : "done"
-                  }`}
-                >
-                  <span className="rail-step-num">{phase === "decide" ? "1" : "✓"}</span>
+                <div className={`rail-step ${phase === "decide" ? "active" : "done"}`}>
+                  <span className="rail-step-num">
+                    {phase === "decide" ? "1" : <CheckIcon size={12} />}
+                  </span>
                   <div>
-                    <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>1. Initial Call</div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 500 }}>Initial call</div>
                     <div style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-                      Read or listen to the brief, then pick Option A, B, or C.
+                      Read or listen, then pick A, B, or C.
                     </div>
                   </div>
                 </div>
@@ -876,11 +837,13 @@ export function HotSeatApp() {
                     phase === "pushback" ? "active" : phase === "verdict" ? "done" : ""
                   }`}
                 >
-                  <span className="rail-step-num">{phase === "verdict" ? "✓" : "2"}</span>
+                  <span className="rail-step-num">
+                    {phase === "verdict" ? <CheckIcon size={12} /> : "2"}
+                  </span>
                   <div>
-                    <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>2. VP Pushback</div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 500 }}>VP pushback</div>
                     <div style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-                      Hold your ground when the interviewer challenges your call.
+                      Respond to the interviewer’s follow-up challenge.
                     </div>
                   </div>
                 </div>
@@ -888,18 +851,17 @@ export function HotSeatApp() {
                 <div className={`rail-step ${phase === "verdict" ? "active" : ""}`}>
                   <span className="rail-step-num">3</span>
                   <div>
-                    <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>
-                      3. Grade &amp; YouTube Receipt
-                    </div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 500 }}>Grade &amp; receipt</div>
                     <div style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
-                      Unseal the hiring-manager rubric and watch the exact clip.
+                      Unseal the hiring rubric and watch the clip.
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="rail-title" style={{ marginTop: 18 }}>
-                Session Scoreboard · {activeRoom.targetComp}
+              <div className="rail-title">Session scoreboard</div>
+              <div style={{ fontSize: "0.78rem", color: "var(--ink-muted)", marginBottom: 8 }}>
+                Target: {activeRoom.targetComp}
               </div>
               {activeRoom.rounds.map((r, idx) => {
                 const ev = roundEvals[idx];
@@ -912,26 +874,29 @@ export function HotSeatApp() {
                       alignItems: "center",
                       padding: "8px 0",
                       borderBottom: "1px solid var(--line)",
-                      fontFamily: "var(--mono)",
-                      fontSize: "0.74rem",
+                      fontSize: "0.78rem",
+                      fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    <span>
+                    <span style={{ color: "var(--ink-soft)" }}>
                       R{r.roundNumber}: {r.stageLabel.split("·")[1]?.trim() ?? r.stageLabel}
                     </span>
                     <span
                       style={{
+                        fontFamily: "var(--mono)",
                         color: ev
                           ? ev.score >= 80
                             ? "var(--pos)"
                             : ev.score >= 50
-                            ? "var(--gold)"
+                            ? "var(--warn)"
                             : "var(--neg)"
-                          : "var(--ink-dim)",
-                        fontWeight: 700,
+                          : idx === roundIndex
+                          ? "var(--ink)"
+                          : "var(--ink-muted)",
+                        fontWeight: 500,
                       }}
                     >
-                      {ev ? `${ev.score}/100` : idx === roundIndex ? "IN SEAT" : "LOCKED"}
+                      {ev ? `${ev.score}/100` : idx === roundIndex ? "Active" : "Locked"}
                     </span>
                   </div>
                 );
@@ -942,15 +907,15 @@ export function HotSeatApp() {
                   style={{
                     marginTop: 14,
                     padding: 12,
-                    borderRadius: 10,
-                    background: "var(--bg-3)",
+                    borderRadius: "var(--r-sm)",
+                    background: "var(--surface-2)",
                     border: "1px solid var(--line)",
                     fontSize: "0.8rem",
                     color: "var(--ink-soft)",
                   }}
                 >
-                  <div className="eyebrow" style={{ marginBottom: 4 }}>
-                    Current Stance
+                  <div className="kicker-label" style={{ marginBottom: 4 }}>
+                    Current stance
                   </div>
                   {selectedOptObj.key}. {selectedOptObj.title}
                   {selectedCntObj ? ` → Counter ${selectedCntObj.key}` : ""}
@@ -960,9 +925,9 @@ export function HotSeatApp() {
           </div>
         )}
 
-        {/* ================= FINAL DEBRIEF REPORT ================= */}
+        {/* ================= FINAL DEBRIEF ================= */}
         {activeRoom && showDebrief && (
-          <section className="stage-card" style={{ maxWidth: 920, margin: "0 auto" }}>
+          <section className="stage-card" style={{ maxWidth: 880, margin: "0 auto" }}>
             {(() => {
               const avg = Math.round(
                 roundEvals.reduce((sum, ev) => sum + ev.score, 0) / Math.max(1, roundEvals.length)
@@ -973,48 +938,46 @@ export function HotSeatApp() {
                 .filter(Boolean) as string[];
               const overallCall =
                 avg >= 82 && flags.length === 0
-                  ? "STRONG HIRE — Ready for Bar Calibration"
+                  ? "Strong Hire — Ready for bar calibration"
                   : avg >= 58
-                  ? "MIXED / DOWN-LEVEL RISK — Sharpen Pushback Defense"
-                  : "NO HIRE — Multiple Pod Red Flags Triggered";
+                  ? "Mixed — Sharpen pushback defense"
+                  : "No Hire — Red flags triggered";
 
               return (
                 <>
-                  <div className="eyebrow">
-                    FINAL CALIBRATION DEBRIEF · {activeRoom.num} · {activeRoom.title}
+                  <div className="kicker-label">
+                    Final debrief · {activeRoom.title}
                   </div>
-                  <h2 className="hero-title" style={{ fontSize: "clamp(2rem, 3.6vw, 3rem)" }}>
+                  <h2 className="hero-title" style={{ fontSize: "clamp(1.9rem, 3.2vw, 2.6rem)" }}>
                     {overallCall}
                   </h2>
-                  <p className="hero-lead">
-                    Calibration across all 3 escalating rounds for{" "}
-                    <strong>{activeRoom.targetComp}</strong>.
+                  <p className="hero-lead" style={{ marginBottom: 16 }}>
+                    Composite read across 3 rounds for {activeRoom.targetComp}.
                   </p>
 
                   <div className="debrief-grid">
                     <div className="debrief-stat">
-                      <div className="telemetry-label">Composite Score</div>
-                      <div className="readiness-score-big" style={{ fontSize: "2.5rem", marginTop: 6 }}>
+                      <div className="kicker-label">Composite score</div>
+                      <div className="readiness-score-big" style={{ fontSize: "2.35rem" }}>
                         {avg}
-                        <span style={{ fontSize: "1.1rem", color: "var(--ink-dim)" }}>/100</span>
+                        <span style={{ fontSize: "1rem", color: "var(--ink-muted)" }}>/100</span>
                       </div>
                     </div>
                     <div className="debrief-stat">
-                      <div className="telemetry-label">Hiring Signals Unlocked</div>
+                      <div className="kicker-label">Hiring signals</div>
                       <div
                         className="readiness-score-big"
-                        style={{ fontSize: "2.5rem", marginTop: 6, color: "var(--pos)" }}
+                        style={{ fontSize: "2.35rem", color: "var(--pos)" }}
                       >
                         {signals.length}/3
                       </div>
                     </div>
                     <div className="debrief-stat">
-                      <div className="telemetry-label">Red Flags Triggered</div>
+                      <div className="kicker-label">Red flags</div>
                       <div
                         className="readiness-score-big"
                         style={{
-                          fontSize: "2.5rem",
-                          marginTop: 6,
+                          fontSize: "2.35rem",
                           color: flags.length > 0 ? "var(--neg)" : "var(--pos)",
                         }}
                       >
@@ -1025,10 +988,10 @@ export function HotSeatApp() {
 
                   {flags.length > 0 && (
                     <div className="verdict-banner fail">
-                      <div className="verdict-kicker">Red Flags to Eliminate Before Your Real Loop</div>
+                      <div className="verdict-kicker">Red flags to fix before your loop</div>
                       <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                         {flags.map((f, i) => (
-                          <li key={i} style={{ marginBottom: 4, fontSize: "0.92rem" }}>
+                          <li key={i} style={{ marginBottom: 4, fontSize: "0.9rem" }}>
                             {f}
                           </li>
                         ))}
@@ -1038,10 +1001,10 @@ export function HotSeatApp() {
 
                   {signals.length > 0 && (
                     <div className="verdict-banner pass">
-                      <div className="verdict-kicker">Verified Hiring Signals Demonstrated</div>
+                      <div className="verdict-kicker">Verified hiring signals</div>
                       <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                         {signals.map((s, i) => (
-                          <li key={i} style={{ marginBottom: 4, fontSize: "0.92rem" }}>
+                          <li key={i} style={{ marginBottom: 4, fontSize: "0.9rem" }}>
                             {s}
                           </li>
                         ))}
@@ -1051,7 +1014,7 @@ export function HotSeatApp() {
 
                   <div className="rubric-card">
                     <div className="rail-title">
-                      Watch These 2 Episodes Before Your Real Loop
+                      Watch these 2 episodes before your real loop
                     </div>
                     {activeRoom.recommendedEpisodes.map((ep) => (
                       <div
@@ -1060,20 +1023,26 @@ export function HotSeatApp() {
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "center",
-                          gap: 14,
+                          gap: 12,
                           padding: "10px 0",
                           borderBottom: "1px solid var(--line)",
                           flexWrap: "wrap",
                         }}
                       >
                         <div>
-                          <div style={{ fontWeight: 600 }}>{ep.title}</div>
-                          <div style={{ fontSize: "0.86rem", color: "var(--ink-soft)" }}>
+                          <div style={{ fontWeight: 500 }}>{ep.title}</div>
+                          <div style={{ fontSize: "0.84rem", color: "var(--ink-soft)" }}>
                             {ep.guest} — {ep.whyWatch}
                           </div>
                         </div>
-                        <a href={ep.youtubeUrl} target="_blank" rel="noopener noreferrer">
-                          Watch Full Episode ↗
+                        <a
+                          href={ep.youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                        >
+                          <span>Watch episode</span>
+                          <ExternalLinkIcon size={13} />
                         </a>
                       </div>
                     ))}
@@ -1081,14 +1050,16 @@ export function HotSeatApp() {
 
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                     <button type="button" className="secondary-btn" onClick={exitToLobby}>
-                      ← Back to All Rooms
+                      <ArrowLeftIcon size={14} />
+                      <span>All rooms</span>
                     </button>
                     <button
                       type="button"
                       className="primary-btn"
                       onClick={() => enterRoom(activeRoom)}
                     >
-                      Replay {activeRoom.title} →
+                      <span>Replay {activeRoom.title}</span>
+                      <ArrowRightIcon size={15} />
                     </button>
                   </div>
                 </>

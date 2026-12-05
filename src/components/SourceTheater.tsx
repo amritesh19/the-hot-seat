@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { tsToSec, ytEmbedUrl, ytWatchUrl } from "@/lib/youtube";
+import { ExternalLinkIcon, XIcon } from "./Icons";
 
 export interface VideoClipTarget {
   youtubeUrl: string;
@@ -47,8 +48,8 @@ export function SourceTheater({ target, onClose }: Props) {
       <div className="theater-card">
         <div className="theater-head">
           <div>
-            <div className="eyebrow" style={{ color: "var(--gold)", marginBottom: 4 }}>
-              RECEIPT CLIP · {target.guest} · {target.startTs}
+            <div className="kicker-label" style={{ marginBottom: 4 }}>
+              {target.guest} · {target.startTs}
               {target.endTs ? ` – ${target.endTs}` : ""}
               {dur ? ` (${dur}s)` : ""}
             </div>
@@ -59,26 +60,13 @@ export function SourceTheater({ target, onClose }: Props) {
               {target.title}
             </div>
           </div>
-          <button type="button" className="ghost-pill" onClick={onClose}>
-            Close ×
+          <button type="button" className="ghost-btn" onClick={onClose} aria-label="Close video clip">
+            <XIcon size={14} />
+            <span>Close</span>
           </button>
         </div>
 
-        {target.quote && (
-          <div
-            style={{
-              padding: "12px 20px",
-              borderBottom: "1px solid var(--line)",
-              fontFamily: "var(--serif)",
-              fontStyle: "italic",
-              color: "var(--gold)",
-              fontSize: "1.12rem",
-              lineHeight: 1.35,
-            }}
-          >
-            “{target.quote}”
-          </div>
-        )}
+        {target.quote && <div className="theater-quote-strip">“{target.quote}”</div>}
 
         <div className="theater-frame-wrap">
           <iframe
@@ -92,15 +80,17 @@ export function SourceTheater({ target, onClose }: Props) {
 
         <div className="theater-foot">
           <span>
-            Bounded playback starts at {target.startTs}
-            {target.endTs ? ` and stops at ${target.endTs}` : ""}
+            Clip starts at {target.startTs}
+            {target.endTs ? ` and ends at ${target.endTs}` : ""}
           </span>
           <a
             href={ytWatchUrl(target.youtubeUrl, target.startTs)}
             target="_blank"
             rel="noopener noreferrer"
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
-            Open on YouTube at {target.startTs} ↗
+            <span>Open on YouTube at {target.startTs}</span>
+            <ExternalLinkIcon size={13} />
           </a>
         </div>
       </div>
