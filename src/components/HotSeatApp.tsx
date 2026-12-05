@@ -44,8 +44,9 @@ export function HotSeatApp() {
   const [roundEvals, setRoundEvals] = useState<RoundEvaluation[]>([]);
   const [showDebrief, setShowDebrief] = useState(false);
   const [clipTarget, setClipTarget] = useState<VideoClipTarget | null>(null);
-  const [showContextNotes, setShowContextNotes] = useState(true);
+  const [showContextNotes, setShowContextNotes] = useState(false);
   const [includeChoicesAudio, setIncludeChoicesAudio] = useState(false);
+  const [showDefenseBox, setShowDefenseBox] = useState(false);
 
   // Hydrate theme & progress
   useEffect(() => {
@@ -99,9 +100,11 @@ export function HotSeatApp() {
     setSelectedOptionId(null);
     setDefenseText("");
     setSelectedCounterId(null);
+    setShowDefenseBox(false);
+    setShowContextNotes(false);
     setRoundEvals([]);
     setShowDebrief(false);
-    setSecondsLeft(room.timerSeconds);
+    setSecondsLeft(90);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -123,7 +126,7 @@ export function HotSeatApp() {
   const startPushback = () => {
     if (!selectedOptionId) return;
     setPhase("pushback");
-    setSecondsLeft((prev) => Math.max(prev, 30));
+    setSecondsLeft(45);
   };
 
   const submitFinalDefense = () => {
@@ -175,7 +178,9 @@ export function HotSeatApp() {
       setSelectedOptionId(null);
       setDefenseText("");
       setSelectedCounterId(null);
-      setSecondsLeft(activeRoom.timerSeconds);
+      setShowDefenseBox(false);
+      setShowContextNotes(false);
+      setSecondsLeft(90);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       setShowDebrief(true);
@@ -399,10 +404,10 @@ export function HotSeatApp() {
           <div className="gauntlet-layout">
             <section className="stage-card">
               <div className="stage-header">
-                <div>
-                  <div className="eyebrow" style={{ marginBottom: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <span className="eyebrow" style={{ marginBottom: 0 }}>
                     {activeRoom.num} · {activeRoom.title}
-                  </div>
+                  </span>
                   <div className="round-pills">
                     {activeRoom.rounds.map((r, idx) => {
                       const cls =
@@ -421,102 +426,101 @@ export function HotSeatApp() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <button
-                    type="button"
-                    className={`ghost-pill ${timerOn ? "active" : ""}`}
-                    onClick={() => setTimerOn((v) => !v)}
-                    title="Toggle 60-second pressure timer"
-                  >
-                    {timerOn ? "Timer: ON" : "Timer: PAUSED"}
-                  </button>
-                  <div className={`timer-pill ${secondsLeft <= 15 && timerOn ? "urgent" : ""}`}>
-                    <span>⏱</span>
-                    <span>{formatClock(secondsLeft)}</span>
+                {phase !== "verdict" && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                      type="button"
+                      className={`ghost-pill ${timerOn ? "active" : ""}`}
+                      onClick={() => setTimerOn((v) => !v)}
+                      title="Toggle pressure timer"
+                    >
+                      {timerOn ? "Timer: ON" : "Timer: PAUSED"}
+                    </button>
+                    <div className={`timer-pill ${secondsLeft <= 15 && secondsLeft > 0 && timerOn ? "urgent" : ""}`}>
+                      <span>⏱</span>
+                      <span>{secondsLeft === 0 ? "00:00 · Untimed" : formatClock(secondsLeft)}</span>
+                    </div>
                   </div>
+                )}
+              </div>
+
+              <div className="brief-meta-row">
+                <div className="brief-who">
+                  <div className="interviewer-avatar-sm">{activeRound.interviewerInitials}</div>
+                  <div>
+                    <div className="interviewer-role" style={{ color: "var(--ink-soft)" }}>
+                      {activeRound.stageLabel} · {activeRound.interviewerName}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <AudioBriefingButton
+                    text={caseAudioScript}
+                    label="Listen"
+                    resetKey={`${activeRound.id}-${phase}-${includeChoicesAudio}`}
+                    compact
+                  />
+                  {phase === "decide" && (
+                    <button
+                      type="button"
+                      className={`ghost-pill ${includeChoicesAudio ? "active" : ""}`}
+                      onClick={() => setIncludeChoicesAudio((v) => !v)}
+                      title="Also read options A, B, and C aloud"
+                    >
+                      {includeChoicesAudio ? "✓ +Options" : "+Options"}
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="interviewer-box">
-                <div className="interviewer-avatar">{activeRound.interviewerInitials}</div>
-                <div>
-                  <div className="interviewer-role">
-                    {activeRound.stageLabel} · {activeRound.interviewerName}
-                  </div>
-                  <div style={{ fontSize: "0.88rem", color: "var(--ink-soft)" }}>
-                    {activeRound.interviewerRole}
-                  </div>
-                </div>
-              </div>
+              <h2 className="prompt-title">{activeRound.promptTitle}</h2>
+              <p className="prompt-context" style={{ marginBottom: 14 }}>
+                {activeRound.scenario}
+              </p>
 
-              <div className="audio-bar-wrap">
-                <AudioBriefingButton
-                  text={caseAudioScript}
-                  label="Listen to Case & Question"
-                  resetKey={`${activeRound.id}-${phase}-${includeChoicesAudio}`}
-                />
-                {phase === "decide" && (
+              <div className="fact-strip">
+                {activeRound.telemetry.map((t) => (
+                  <span key={t.label} className="fact-pill">
+                    {t.label}: <strong>{t.value}</strong>
+                  </span>
+                ))}
+                {activeRound.contextNotes.length > 0 && (
                   <button
                     type="button"
-                    className={`ghost-pill ${includeChoicesAudio ? "active" : ""}`}
-                    onClick={() => setIncludeChoicesAudio((v) => !v)}
-                    title="Also read options A, B, and C aloud"
+                    className={`ghost-pill ${showContextNotes ? "active" : ""}`}
+                    onClick={() => setShowContextNotes((v) => !v)}
                   >
-                    {includeChoicesAudio ? "✓ Reading Options A–C" : "+ Include Options A–C"}
+                    {showContextNotes
+                      ? "Hide Terms ×"
+                      : `? Key Terms (${activeRound.contextNotes.length})`}
                   </button>
                 )}
               </div>
 
-              <h2 className="prompt-title">{activeRound.promptTitle}</h2>
-              <p className="prompt-context">{activeRound.scenario}</p>
-
-              <div className="telemetry-box">
-                {activeRound.telemetry.map((t) => (
-                  <div key={t.label} className="telemetry-stat">
-                    <div className="telemetry-label">{t.label}</div>
-                    <div className="telemetry-val">{t.value}</div>
-                  </div>
-                ))}
-              </div>
-
-              {activeRound.contextNotes.length > 0 && (
+              {showContextNotes && activeRound.contextNotes.length > 0 && (
                 <div className="decoder-box">
-                  <div className="decoder-head">
-                    <span
-                      style={{
-                        fontFamily: "var(--mono)",
-                        fontSize: "0.72rem",
-                        letterSpacing: "0.08em",
-                        textTransform: "uppercase",
-                        color: "var(--real)",
-                      }}
-                    >
-                      Plain-English Briefing · {activeRound.contextNotes.length} Key Terms
-                    </span>
-                    <button
-                      type="button"
-                      className="ghost-pill"
-                      onClick={() => setShowContextNotes((v) => !v)}
-                    >
-                      {showContextNotes ? "Hide Terms" : "Show Terms"}
-                    </button>
+                  <div className="decoder-grid" style={{ marginTop: 0 }}>
+                    {activeRound.contextNotes.map((note) => (
+                      <div key={note.term} className="decoder-item">
+                        <div className="decoder-term">{note.term}</div>
+                        <div className="decoder-meaning">{note.meaning}</div>
+                      </div>
+                    ))}
                   </div>
-                  {showContextNotes && (
-                    <div className="decoder-grid">
-                      {activeRound.contextNotes.map((note) => (
-                        <div key={note.term} className="decoder-item">
-                          <div className="decoder-term">{note.term}</div>
-                          <div className="decoder-meaning">{note.meaning}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
 
-              {/* PHASE 1: DECIDE + WRITTEN DEFENSE */}
+              {/* PHASE 1: DECIDE + PROGRESSIVE WRITTEN DEFENSE */}
               {phase === "decide" && (
                 <>
+                  <div className="step-kicker">
+                    <span>Step 1 of 3 · Pick Your Initial Call</span>
+                    <span style={{ color: "var(--ink-dim)", fontWeight: 400 }}>
+                      Choose A, B, or C
+                    </span>
+                  </div>
+
                   <div className="options-stack">
                     {activeRound.options.map((opt) => (
                       <button
@@ -534,47 +538,59 @@ export function HotSeatApp() {
                     ))}
                   </div>
 
-                  <div className="defense-box">
-                    <div className="defense-head">
-                      <span
-                        style={{
-                          fontFamily: "var(--mono)",
-                          fontSize: "0.74rem",
-                          color: "var(--gold)",
-                        }}
-                      >
-                        {activeRound.defensePrompt}
-                      </span>
-                      <span
-                        style={{
-                          fontFamily: "var(--mono)",
-                          fontSize: "0.7rem",
-                          color: "var(--ink-dim)",
-                        }}
-                      >
-                        Optional (+15 pts bonus)
-                      </span>
+                  {selectedOptionId && (
+                    <div style={{ marginBottom: 18 }}>
+                      {!showDefenseBox ? (
+                        <button
+                          type="button"
+                          className="ghost-pill"
+                          onClick={() => setShowDefenseBox(true)}
+                        >
+                          + Add Optional 60s Written Defense (+15 pts bonus)
+                        </button>
+                      ) : (
+                        <div className="defense-box" style={{ marginBottom: 0 }}>
+                          <div className="defense-head">
+                            <span
+                              style={{
+                                fontFamily: "var(--mono)",
+                                fontSize: "0.74rem",
+                                color: "var(--gold)",
+                              }}
+                            >
+                              {activeRound.defensePrompt}
+                            </span>
+                            <button
+                              type="button"
+                              className="ghost-pill"
+                              onClick={() => setShowDefenseBox(false)}
+                            >
+                              Collapse
+                            </button>
+                          </div>
+                          <textarea
+                            className="defense-textarea"
+                            value={defenseText}
+                            onChange={(e) => setDefenseText(e.target.value)}
+                            placeholder={activeRound.defensePlaceholder}
+                          />
+                          <div className="hint-chips">
+                            {activeRound.defenseSignals.map((sig) => {
+                              const hit = sig.keywords.some((kw) =>
+                                defenseText.toLowerCase().includes(kw.toLowerCase())
+                              );
+                              return (
+                                <span key={sig.id} className={`hint-chip ${hit ? "hit" : ""}`}>
+                                  {hit ? "✓ " : "○ "}
+                                  {sig.label}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <textarea
-                      className="defense-textarea"
-                      value={defenseText}
-                      onChange={(e) => setDefenseText(e.target.value)}
-                      placeholder={activeRound.defensePlaceholder}
-                    />
-                    <div className="hint-chips">
-                      {activeRound.defenseSignals.map((sig) => {
-                        const hit = sig.keywords.some((kw) =>
-                          defenseText.toLowerCase().includes(kw.toLowerCase())
-                        );
-                        return (
-                          <span key={sig.id} className={`hint-chip ${hit ? "hit" : ""}`}>
-                            {hit ? "✓ " : "○ "}
-                            {sig.label}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  )}
 
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <button
@@ -583,7 +599,9 @@ export function HotSeatApp() {
                       disabled={!selectedOptionId}
                       onClick={startPushback}
                     >
-                      Lock Initial Call &amp; Face Pushback →
+                      {selectedOptionId
+                        ? "Lock Call & Face Pushback →"
+                        : "Select Option A, B, or C First"}
                     </button>
                   </div>
                 </>
@@ -592,6 +610,12 @@ export function HotSeatApp() {
               {/* PHASE 2: REAL-TIME VP / INTERVIEWER PUSHBACK */}
               {phase === "pushback" && (
                 <>
+                  <div className="step-kicker">
+                    <span>Step 2 of 3 · Survive the Interruption</span>
+                    <span style={{ color: "var(--ink-dim)", fontWeight: 400 }}>
+                      Respond to pushback
+                    </span>
+                  </div>
                   <div className="pushback-card">
                     <div
                       style={{
@@ -671,6 +695,12 @@ export function HotSeatApp() {
               {/* PHASE 3: GROUNDED GRADING + YOUTUBE RECEIPT */}
               {phase === "verdict" && currentEval && (
                 <>
+                  <div className="step-kicker">
+                    <span>Step 3 of 3 · Grounded Grade &amp; Receipt</span>
+                    <span style={{ color: "var(--ink-dim)", fontWeight: 400 }}>
+                      Rubric unsealed
+                    </span>
+                  </div>
                   <div className={`verdict-banner ${currentEval.verdictTier}`}>
                     <div className="verdict-kicker">
                       ROUND {activeRound.roundNumber} GRADE · {currentEval.score}/100
@@ -823,43 +853,53 @@ export function HotSeatApp() {
               )}
             </section>
 
-            {/* RIGHT RAIL: LIVE ROOM RUBRIC & SCOREBOARD */}
+            {/* RIGHT RAIL: CALM ROUND ROADMAP & SCOREBOARD (NO SPOILERS) */}
             <aside className="rail-card">
-              <div className="rail-title">Room Calibration Dossier</div>
-              <div style={{ fontSize: "0.86rem", color: "var(--ink-soft)", marginBottom: 14 }}>
-                Target Band: <strong style={{ color: "var(--ink)" }}>{activeRoom.targetComp}</strong>
-              </div>
-
-              <div className="rail-title" style={{ marginTop: 14 }}>
-                Active Round Rubric
-              </div>
-              {activeRound.rubric.map((r) => {
-                const match = currentEval?.criteriaResults.find((c) => c.criterion.id === r.id);
-                const cls =
-                  match?.status === "hit"
-                    ? "rail-rubric-item unlocked-signal"
-                    : match?.status === "missed"
-                    ? "rail-rubric-item triggered-flag"
-                    : "rail-rubric-item";
-                return (
-                  <div key={r.id} className={cls}>
-                    <div style={{ fontSize: "0.83rem", fontWeight: 500 }}>{r.label}</div>
-                    <div
-                      style={{
-                        fontFamily: "var(--mono)",
-                        fontSize: "0.69rem",
-                        color: "var(--ink-dim)",
-                        marginTop: 4,
-                      }}
-                    >
-                      {r.guest} · {r.timestamp}
+              <div className="rail-title">How This Round Works</div>
+              <div className="rail-step-list">
+                <div
+                  className={`rail-step ${
+                    phase === "decide" ? "active" : "done"
+                  }`}
+                >
+                  <span className="rail-step-num">{phase === "decide" ? "1" : "✓"}</span>
+                  <div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>1. Initial Call</div>
+                    <div style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
+                      Read or listen to the brief, then pick Option A, B, or C.
                     </div>
                   </div>
-                );
-              })}
+                </div>
+
+                <div
+                  className={`rail-step ${
+                    phase === "pushback" ? "active" : phase === "verdict" ? "done" : ""
+                  }`}
+                >
+                  <span className="rail-step-num">{phase === "verdict" ? "✓" : "2"}</span>
+                  <div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>2. VP Pushback</div>
+                    <div style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
+                      Hold your ground when the interviewer challenges your call.
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`rail-step ${phase === "verdict" ? "active" : ""}`}>
+                  <span className="rail-step-num">3</span>
+                  <div>
+                    <div style={{ fontSize: "0.84rem", fontWeight: 600 }}>
+                      3. Grade &amp; YouTube Receipt
+                    </div>
+                    <div style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
+                      Unseal the hiring-manager rubric and watch the exact clip.
+                    </div>
+                  </div>
+                </div>
+              </div>
 
               <div className="rail-title" style={{ marginTop: 18 }}>
-                Session Scoreboard
+                Session Scoreboard · {activeRoom.targetComp}
               </div>
               {activeRoom.rounds.map((r, idx) => {
                 const ev = roundEvals[idx];
