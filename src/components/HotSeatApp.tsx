@@ -28,15 +28,77 @@ import { RoomEmblem } from "./RoomEmblems";
 
 type RoundPhase = "decide" | "pushback" | "verdict";
 
+interface NextActionItem {
+  roundId: string;
+  roundNumber: number;
+  promptTitle: string;
+  score: number;
+  missedCriteria: string[];
+  actionFix: string;
+  timedOut: boolean;
+  guest: string;
+  youtubeUrl: string;
+  startTs: string;
+  endTs: string;
+  episodeTitle: string;
+  quote: string;
+}
+
 interface RoomProgress {
   bestScore: number;
   lastScore: number;
   completed: boolean;
   redFlagsCount: number;
   signalsCount: number;
+  nextActions?: NextActionItem[];
 }
 
 type ProgressMap = Record<string, RoomProgress>;
+
+function extractRoomNextActions(
+  room: RoomData,
+  evals: RoundEvaluation[]
+): NextActionItem[] {
+  const items: NextActionItem[] = [];
+  evals.forEach((ev, idx) => {
+    const round = room.rounds[idx];
+    if (!round) return;
+    const missedCriteria = ev.criteriaResults
+      .filter((c) => c.status !== "hit")
+      .map((c) => c.criterion.label);
+
+    if (
+      missedCriteria.length === 0 &&
+      !ev.redFlagTriggered &&
+      !ev.timedOut &&
+      ev.score >= 80
+    ) {
+      return;
+    }
+
+    const actionFix =
+      missedCriteria.length > 0 || ev.redFlagTriggered || ev.score < 80
+        ? ev.coachingFix
+        : "Tighten delivery inside the 90s / 45s clock to drop the -8 pts hesitation penalty.";
+
+    items.push({
+      roundId: round.id,
+      roundNumber: round.roundNumber,
+      promptTitle: round.promptTitle,
+      score: ev.score,
+      missedCriteria,
+      actionFix,
+      timedOut: ev.timedOut,
+      guest: round.receipt.guest,
+      youtubeUrl: round.receipt.youtubeUrl,
+      startTs: round.receipt.startTs,
+      endTs: round.receipt.endTs,
+      episodeTitle: round.receipt.episodeTitle,
+      quote: round.receipt.quote,
+    });
+  });
+  return items;
+}
 
 const STORAGE_KEY = "the-hot-seat-progress-v1";
 const THEME_KEY = "the-hot-seat-theme-v1";
@@ -74,6 +136,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
   const [showContextNotes, setShowContextNotes] = useState(false);
   const [includeChoicesAudio, setIncludeChoicesAudio] = useState(false);
   const [showDefenseBox, setShowDefenseBox] = useState(false);
+  const [showAllActions, setShowAllActions] = useState(false);
 
   useEffect(() => {
     try {
@@ -230,6 +293,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       );
       const redFlagsCount = updatedEvals.filter((e) => e.redFlagTriggered).length;
       const signalsCount = updatedEvals.filter((e) => e.hiringSignalUnlocked).length;
+      const nextActions = extractRoomNextActions(activeRoom, updatedEvals);
 
       setProgress((prev) => {
         const existing = prev[activeRoom.id];
@@ -241,6 +305,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
             completed: true,
             redFlagsCount,
             signalsCount,
+            nextActions,
           },
         };
         try {
@@ -294,6 +359,17 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
     [progress]
   );
 
+  const allNextActions = useMemo(
+    () =>
+      ROOMS.flatMap((room) =>
+        (progress[room.id]?.nextActions ?? []).map((item) => ({
+          room,
+          item,
+        }))
+      ),
+    [progress]
+  );
+
   const copyReceiptText = async (target: "debrief" | "dossier", text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -325,6 +401,14 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       `Readiness: ${overallReadiness}/100 · Rank: ${candidateRank}`,
       `Rooms cleared: ${roomsCleared}/${ROOMS.length} · Signals: ${totalSignals}/${ROOMS.length * 3} · Red flags: ${totalFlags}`,
       ...lines,
+      ...(allNextActions.length > 0
+        ? [
+            `Next actions (${allNextActions.length}): ${allNextActions
+              .slice(0, 3)
+              .map(({ room, item }) => `${room.num} R${item.roundNumber}: ${item.actionFix}`)
+              .join(" | ")}`,
+          ]
+        : []),
       `Challenge it: ${SITE_URL}/`,
     ].join("\n");
   };
@@ -640,14 +724,89 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                   })}
                 </div>
 
-                <div className="dossier-protocol">
-                  <div className="kicker-label" style={{ color: "var(--ink)", marginBottom: 2 }}>
-                    Round protocol
+                {roomsCleared === 0 ? (
+                  <div className="dossier-protocol">
+                    <div className="kicker-label" style={{ color: "var(--ink)", marginBottom: 2 }}>
+                      Round protocol
+                    </div>
+                    <span>1. Pick A/B/C + optional 60s defense (+15 pts)</span>
+                    <span>2. Survive live VP or Bar-Raiser pushback</span>
+                    <span>3. Unseal rubric &amp; watch YouTube clip receipt</span>
                   </div>
-                  <span>1. Pick A/B/C + optional 60s defense (+15 pts)</span>
-                  <span>2. Survive live VP or Bar-Raiser pushback</span>
-                  <span>3. Unseal rubric &amp; watch YouTube clip receipt</span>
-                </div>
+                ) : allNextActions.length > 0 ? (
+                  <div className="action-queue-box">
+                    <div className="action-queue-head">
+                      <span className="kicker-label" style={{ color: "var(--warn)" }}>
+                        Next actions ({allNextActions.length})
+                      </span>
+                      {allNextActions.length > 2 && (
+                        <button
+                          type="button"
+                          className="ghost-btn"
+                          style={{ padding: "2px 8px", fontSize: "0.72rem" }}
+                          onClick={() => setShowAllActions((v) => !v)}
+                        >
+                          {showAllActions ? "Show top 2" : `Show all ${allNextActions.length}`}
+                        </button>
+                      )}
+                    </div>
+                    {(showAllActions ? allNextActions : allNextActions.slice(0, 2)).map(
+                      ({ room, item }) => (
+                        <div key={`${room.id}-${item.roundId}`} className="action-queue-item">
+                          <div className="action-queue-meta">
+                            <span>
+                              {room.num} · Round {item.roundNumber}
+                            </span>
+                            <span>{item.score}/100</span>
+                          </div>
+                          <div className="action-queue-fix">{item.actionFix}</div>
+                          <div className="action-queue-controls">
+                            <button
+                              type="button"
+                              className="ghost-btn"
+                              style={{ padding: "3px 8px", fontSize: "0.72rem" }}
+                              onClick={() =>
+                                setClipTarget({
+                                  youtubeUrl: item.youtubeUrl,
+                                  startTs: item.startTs,
+                                  endTs: item.endTs,
+                                  title: item.episodeTitle,
+                                  guest: item.guest,
+                                  quote: item.quote,
+                                })
+                              }
+                            >
+                              <PlayIcon size={11} />
+                              <span>Receipt ({item.startTs})</span>
+                            </button>
+                            <Link
+                              href={`/rooms/${room.id}`}
+                              style={{
+                                fontSize: "0.74rem",
+                                fontFamily: "var(--mono)",
+                                color: "var(--ink)",
+                                textDecoration: "none",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>Drill</span>
+                              <ArrowRightIcon size={11} />
+                            </Link>
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                ) : (
+                  <div className="dossier-protocol" style={{ borderColor: "color-mix(in srgb, var(--pos) 40%, transparent)" }}>
+                    <div className="kicker-label" style={{ color: "var(--pos)", marginBottom: 2 }}>
+                      Action queue clear
+                    </div>
+                    <span>All cleared rounds passed without open rubric gaps.</span>
+                  </div>
+                )}
               </aside>
             </section>
 
@@ -1296,6 +1455,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
               const signals = roundEvals
                 .map((e) => e.hiringSignalUnlocked)
                 .filter(Boolean) as string[];
+              const debriefActions = extractRoomNextActions(activeRoom, roundEvals);
               const overallCall =
                 avg >= 82 && flags.length === 0
                   ? "Strong Hire — Ready for bar calibration"
@@ -1372,6 +1532,66 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     </div>
                   )}
 
+                  {debriefActions.length > 0 ? (
+                    <div className="debrief-actions-card">
+                      <div className="action-queue-head">
+                        <div className="verdict-kicker" style={{ color: "var(--warn)", margin: 0 }}>
+                          Next actions to close the loop ({debriefActions.length})
+                        </div>
+                        <span className="kicker-label">Saved to Candidate Dossier</span>
+                      </div>
+                      {debriefActions.map((act) => (
+                        <div key={act.roundId} className="debrief-action-row">
+                          <div className="action-queue-meta">
+                            <span>
+                              Round {act.roundNumber} · {act.promptTitle}
+                            </span>
+                            <span>
+                              {act.score}/100{act.timedOut ? " · Timed out (-8)" : ""}
+                            </span>
+                          </div>
+                          {act.missedCriteria.length > 0 && (
+                            <div style={{ fontSize: "0.8rem", color: "var(--neg)" }}>
+                              <strong>Missed rubric:</strong> {act.missedCriteria.join(" · ")}
+                            </div>
+                          )}
+                          <div style={{ fontSize: "0.88rem", color: "var(--ink-soft)" }}>
+                            <strong style={{ color: "var(--ink)" }}>Next rep:</strong>{" "}
+                            {act.actionFix}
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                            <button
+                              type="button"
+                              className="ghost-btn"
+                              onClick={() =>
+                                setClipTarget({
+                                  youtubeUrl: act.youtubeUrl,
+                                  startTs: act.startTs,
+                                  endTs: act.endTs,
+                                  title: act.episodeTitle,
+                                  guest: act.guest,
+                                  quote: act.quote,
+                                })
+                              }
+                            >
+                              <PlayIcon size={13} />
+                              <span>
+                                Review {act.guest} ({act.startTs})
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="verdict-banner pass">
+                      <div className="verdict-kicker">Loop closed</div>
+                      <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>
+                        Every rubric criterion in {activeRoom.title} passed cleanly under the clock.
+                      </p>
+                    </div>
+                  )}
+
                   <div className="rubric-card">
                     <div className="rail-title">
                       Watch these 2 episodes before your real loop
@@ -1426,6 +1646,13 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                             `Verdict: ${overallCall}`,
                             `Score: ${avg}/100 · Signals: ${signals.length}/3 · Red flags: ${flags.length} · Rank: ${candidateRank}`,
                             `Rounds: ${roundLine}`,
+                            ...(debriefActions.length > 0
+                              ? [
+                                  `Next rep: ${debriefActions
+                                    .map((a) => `R${a.roundNumber}`)
+                                    .join(", ")}`,
+                                ]
+                              : []),
                             `Try this room: ${SITE_URL}/rooms/${activeRoom.id}`,
                           ].join("\n");
                           copyReceiptText("debrief", text);
