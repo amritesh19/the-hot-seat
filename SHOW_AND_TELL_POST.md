@@ -1,29 +1,31 @@
-# The Hot Seat: Face real-time VP & interviewer pushback graded against timestamped podcast rubrics
+# The Hot Seat: 12 PM interview pushbacks you can't bluff through (with timestamped podcast receipts)
 
-**Live app:** *[Paste your Vercel URL here]*  
+**Play it:** *[Paste your live Vercel URL here]* (no sign-up, no API keys, works on desktop & mobile)  
 **Code:** https://github.com/amritesh19/the-hot-seat
 
-Most PM interview prep tools give generic framework templates (`CIRCLES`) or let an LLM praise a polite paragraph. **The Hot Seat** turns the hiring-manager standards, red flags, and executive war stories from this transcript archive into a 3-round interactive pressure test.
+Ask a plain LLM how to prep an AI PM eval review or negotiate a Principal vs. Director title and it gives you polite textbook checklists (`"score replies 1–5"`, `"focus on impact, not titles"`). Hiring managers on this podcast actively fail candidates for saying those exact things.
+
+**The Hot Seat** turns those real hiring rubrics and red flags into a 3-round pressure simulator where the interviewer **interrupts you mid-answer**.
 
 ---
 
-### What makes it different
-1. **Two-step "Interruption" mechanic (not static Q&A):** You don't just pick an answer and read a moral. In every round, you lock your tactical call under a clock (with an optional 60s written defense), and then a VP, CFO, CEO, or Bar-Raiser **interrupts you in real time** with a tough follow-up objection—testing whether you hold your ground or cave into a classic trap.
-2. **Built to be heard as well as read (and jargon-free):** Every round includes an embedded **Listen** button (browser audio narration for the case, pushback, and ideal answer) plus an inline **Key Terms** decoder explaining insider terms like *dogfooding*, *conversation traces*, *LLM-as-a-Judge*, *A/B interference*, and *IC7* in plain English.
-3. **Every rubric line & "what top candidates say instead" links to the exact second:** Once you finish a round, the sealed rubric unseals line-by-line (`Pass` / `Partial` / `Missed`) and opens a bounded YouTube clip (`start` → `end` seconds) inside `SourceTheater`.
+### How a round works (and why it's not static flashcards)
+1. **Make the initial call (`90s` clock):** Read the brief—or hit **Listen** to hear the case read aloud—check the plain-English **Key terms** decoder if you hit jargon like *dogfooding* or *A/B interference*, and pick **A, B, or C** (plus an optional 60s written defense).
+2. **Survive the live interruption:** A VP, CFO, CEO, or Bar-Raiser pushes back immediately (`"The SVP wants a single 1-to-5 score on the weekly dashboard—why shouldn't we give them 1-to-5?"`). You have to hold your ground without folding into a trap.
+3. **Unseal the rubric + watch the receipt:** Grades your call against timestamped criteria, highlights the exact red flag triggered, shows **what top candidates say instead**, and plays the bounded YouTube clip right inside the app.
 
 ---
 
-### 4 Rooms (`12` Rounds Total)
-- **Room 01 · FAANG AI Evals Loop (`$350K–$750K+ Staff AI PM`):** Binary Pass/Fail vs. 1–5 Likert scales (*Hamel Husain & Shreya Shankar*, `00:09:00`), Prompt vs. RAG vs. Fine-tuning (*Aman Khan*, `01:39:10`), and Colab trace grit + 3-iteration AI taste (*Marily Nika*, `00:27:23`; *Mahesh Yadav*, `00:33:05`).
-- **Room 02 · Series B Growth Review (`$250K–$450K Head of Growth / GPM`):** Owning a metric vs. an app surface (*Andre Nader*, `00:00:00`), shrinking delivery radius `7km → 3km` in a 3-sided crunch (*Anuj Rathi*, `00:09:07`), and Free Delivery beating 2× pricier coupons + A/B test interference (*Anuj Rathi*, `00:16:40`, `00:24:13`).
-- **Room 03 · Hostile Stakeholder Pushback (`$220K–$400K Principal PM / Head of Product`):** Escaping the "Waiter PM" backlog trap (*David Pereira*, `00:14:52`), forcing a CEO to *"pick one, not two"* (`00:48:46`), and catching 1-shot AI strategy slop + feigned Zoom alignment (*Matthew Wensing*, `00:38:28`).
-- **Room 04 · \$500K+ Product Leadership Screen (`$500K–$950K+ Director / VP / IC7+`):** Product/Execution/Leadership complexity altitude (*Satish Mummareddy*, `00:48:37`), fixing systems instead of IC heroics (*Julie Zhuo*, `00:29:28`), 25-minute speed thinking (`01:01:17`), and 30-60-90 + title/comp negotiation (*Collin Lernell*, `01:38:48`, `01:41:28`).
+### 4 rooms built directly from the transcripts
+- **FAANG AI Evals Loop (`$350K–$750K+`):** Binary Pass/Fail vs. 1–5 Likert scales (*Hamel Husain & Shreya Shankar*, `00:09:00`), Prompt vs. RAG vs. Fine-tuning (*Aman Khan*, `01:39:10`), Colab trace grit (*Marily Nika*, `00:27:23`), and 3-iteration AI taste (*Mahesh Yadav*, `00:33:05`).
+- **Series B Growth Review (`$250K–$450K`):** Owning a metric vs. an app surface (*Andre Nader*, `00:00:00`), shrinking radius `7km → 3km` in a 3-sided crunch (*Anuj Rathi*, `00:09:07`), and Free Delivery beating 2× pricier coupons (`00:16:40`, `00:24:13`).
+- **Hostile Stakeholder Pushback (`$220K–$400K`):** Escaping the "Waiter PM" backlog trap (*David Pereira*, `00:14:52`), forcing a CEO to *"pick one, not two"* (`00:48:46`), and spotting 1-shot AI strategy slop + polite Zoom fake alignment (*Matthew Wensing*, `00:38:28`).
+- **\$500K+ Leadership Screen (`$500K–$950K+`):** Complexity altitude (*Satish Mummareddy*, `00:48:37`), fixing systems over IC heroics (*Julie Zhuo*, `00:29:28`), 25-minute speed thinking (`01:01:17`), and 30-60-90 + title authority (*Collin Lernell*, `01:38:48`, `01:41:28`).
 
 ---
 
 ### Honest limits
-- **No external API keys required:** Runs 100% statically (`Next.js` static export) with deterministic choice + keyword-signal grading on the optional written defense (not an open-ended LLM evaluator).
-- **4 curated rooms / 12 rounds** right now—designed for depth, live pushback, and verified clip receipts rather than auto-generating shallow quizzes across all 166 episodes.
+- **No external LLM grading yet:** Runs 100% statically (`Next.js` export) with deterministic choice + defense-keyword grading, so it stays instant and free with zero API keys—at the cost of not parsing nuanced free-form essays.
+- **4 curated rooms / 12 rounds:** Built for depth, bespoke pushbacks, and verified clip ranges rather than auto-generating thin quizzes across all 166 episodes.
 
-Would love feedback on which room felt closest to a real loop (and which guest pushback should become Room 05!).
+Curious which room feels closest to your hardest real-world loop—and which guest disagreement should become Room 05.

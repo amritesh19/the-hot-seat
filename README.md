@@ -1,20 +1,44 @@
-# The Hot Seat — Grounded PM & AI PM Interview Gauntlet
+<p align="center">
+  <img src="public/assets/hero-stage.jpg" alt="The Hot Seat — PM and AI PM interview practice studio" width="100%" />
+</p>
 
-> Step into the chair, make high-stakes product calls under a clock, survive live VP & Bar-Raiser pushback, and unlock exact timestamped YouTube receipts from **The Growth Podcast**.
+# The Hot Seat
 
-*(Live Demo: [`the-hot-seat`](the-hot-seat-eight.vercel.app) · Repo: [`amritesh19/the-hot-seat`](https://github.com/amritesh19/the-hot-seat))*
+**Practice high-stakes PM & AI PM calls before the real room.**  
+Pick a room, make a call under pressure, survive a live VP or Bar-Raiser interruption, and unseal the exact hiring-manager rubric and YouTube clip from [**The Growth Podcast**](https://github.com/aakashg/growth-podcast-transcripts).
+
+- **Live Demo:** *[Add Vercel URL after deploy]* · **No sign-up, no API keys**
+- **Source Repo:** [`amritesh19/the-hot-seat`](https://github.com/amritesh19/the-hot-seat)
 
 ---
 
-## Why This Exists
+## Why Plain AI Mock Interviews Fall Short
 
-Most PM interview prep tools give generic framework advice (`CIRCLES`, `STAR`) or let an LLM praise vague answers. **The Hot Seat** turns real hiring-manager standards, red flags, and executive war stories from [`growth-podcast-transcripts`](https://github.com/aakashg/growth-podcast-transcripts) into an interactive 3-round gauntlet.
+Ask a generic chatbot how to run an AI eval review, handle a CEO demanding two P0 bets, or counter a Principal-vs.-Director offer, and it gives polite, padded advice (`"use a 1–5 scorecard"`, `"align with stakeholders"`, `"show scope"`).
+
+Hiring managers on *The Growth Podcast* explicitly reject those answers:
+
+| Scenario | What a Generic LLM Suggests | What Operators Actually Grade On (Grounded in the Pod) |
+| :--- | :--- | :--- |
+| **Scoring an AI beta** | *"Score replies 1–5 with an LLM judge for a clean weekly average."* | **Hamel Husain & Shreya Shankar (`00:09:00`):** 1–5 averages (`3.2` vs `3.7`) cannot be calibrated—start with error analysis on traces and lock **binary Pass/Fail** rubrics tied to shipping. |
+| **AI policy hallucinations** | *"Fine-tune an open model on historical support tickets."* | **Aman Khan (`01:39:10`):** Never fine-tune for mutable facts—fix context with **RAG**, sculpt tone/length via **prompt engineering**, and reserve fine-tuning for latency/cost at scale. |
+| **Title down-level (`Principal` vs `Director`)** | *"Focus on impact; titles don't matter in flat orgs."* | **Collin Lernell (`01:41:28`):** Partners go above a Principal's head—anchor title on cross-org decision authority and bring a written **30-60-90** plan so the hiring manager voices your ROI. |
 
 ---
 
-## The 4 High-Stakes Rooms (`12` Escalating Rounds)
+## How a Round Plays Out
 
-| Room | Route | Target Band | Grounded Panelists & Episodes |
+Each of the **4 rooms** runs **3 escalating rounds** (~4 minutes per room):
+
+1. **Initial Call (`90s` clock · `A` / `B` / `C`):** Read the brief—or click **Listen** to hear it read aloud—check the **Explain key terms** decoder for jargon like *dogfooding* or *A/B interference*, pick your call, and optionally type a 60-second defense (`+15 pts` with live signal checks).
+2. **Real-Time Interruption (`45s` clock · `1` / `2` / `3`):** A VP, CFO, CEO, or Bar-Raiser cuts in with a pointed follow-up objection tailored to the room's politics.
+3. **Unsealed Rubric & Bounded Video Receipt:** The hiring-manager rubric unseals (`Pass` / `Partial` / `Missed`), surfaces any red flag triggered, shows **what top candidates say instead**, and opens the exact bounded YouTube clip (`start` → `end`) inside the app.
+
+---
+
+## The 4 Rooms (`12` Rounds)
+
+| Room | Route | Target Band | Grounded Guests & Episodes |
 | :--- | :--- | :--- | :--- |
 | **01 · FAANG AI Evals Loop** | `/rooms/faang-ai-evals` | `$350K–$750K+ Staff AI PM` | Hamel Husain & Shreya Shankar (*The PM's Role in AI Evals*), Aman Khan (*AI PM Crash Course 2026*), Marily Nika, Mahesh Yadav (*FAANG PM Reveals How to Build AI Agents*) |
 | **02 · Series B Growth Review** | `/rooms/series-b-growth` | `$250K–$450K Head of Growth / GPM` | Andre Nader (*How Meta Does Product Growth*), Anuj Rathi (*How Swiggy Went From 30K to 1M Orders/Day*) |
@@ -23,44 +47,43 @@ Most PM interview prep tools give generic framework advice (`CIRCLES`, `STAR`) o
 
 ---
 
-## How Each Round Works (3 Steps)
+## How Grounding & Grading Work
 
-1. **Initial Call (`90s` clock · Press `A`, `B`, or `C`):**
-   - Read the plain-English scenario or click **Listen** for built-in browser audio narration (`0.9×` / `1×` / `1.15×`, with optional `+ Options A–C`).
-   - Expand **Explain key terms** anytime for clear definitions of jargon like *dogfooding*, *conversation traces*, *LLM-as-a-Judge*, *A/B interference*, or *IC7*.
-   - Optionally add a **60-second written defense (`+15 pts`)** with live signal detection.
-2. **Real-Time VP / Interviewer Pushback (`45s` clock · Press `1`, `2`, or `3`):**
-   - The interviewer interrupts with a sharp follow-up objection tailored to the room's tension—hold your line or adapt without folding into red-flag traps.
-3. **Unsealed Rubric & Bounded YouTube Receipt:**
-   - Grades your call line-by-line (`Pass` / `Partial` / `Missed`) against timestamped podcast criteria, flags any trap triggered, shows **what top candidates say instead**, and opens the exact bounded clip (`start` → `end` seconds) inside `SourceTheater`.
+- **Transcript Provenance:** Every rubric criterion, red flag, quote, and timestamp comes directly from [`growth-podcast-transcripts`](https://github.com/aakashg/growth-podcast-transcripts) (`episodes/*.md` and `index.json`). Note: `2024-12-07-how-to-get-a-product-leadership-job.md` uses `speaker_names: "inferred"` in the archive metadata; all other cited episodes carry `substack` speaker maps.
+- **Deterministic Scoring (`src/lib/grading.ts`):** Combines your initial call (`50 pts`), pushback counter-move (`35 pts`), and optional written-defense signals (`15 pts`) so there is zero LLM flattery or API-key friction.
+- **Audio & Accessibility:** Uses native browser `window.speechSynthesis` for case/pushback narration (`0.9×` / `1×` / `1.15×`), supports keyboard shortcuts (`A`/`B`/`C`, `1`/`2`/`3`, `Escape`), dark/light studio themes, and persists your Candidate Dossier (`Unranked` → `VP Bar-Raiser`) in `localStorage`.
 
 ---
 
-## Features & Architecture
+## Project Structure & Running Locally
 
-- **Next.js 15 App Router Static Export (`output: "export"`):** Dedicated routes (`/`, `/rooms/[roomId]`, `/404`) ready for Vercel or static hosting.
-- **Persistent Candidate Dossier (`localStorage`):** Tracks readiness score (`0–100`), Candidate Rank (`Unranked` → `Senior IC` → `Staff / Director` → `VP Bar-Raiser`), hiring signals unlocked, and red flags across rooms.
-- **`64px` Desktop Icon Rail + Responsive Header:** One-click room switching with per-room accent themes, custom SVG brand mark (`src/components/BrandAssets.tsx`), custom room emblems (`src/components/RoomEmblems.tsx`), and dark/light studio themes.
-- **Zero External Audio/AI API Keys Required:** Uses browser `window.speechSynthesis` for case/pushback narration and deterministic rubric + keyword signal grading (`src/lib/grading.ts`).
-
----
-
-## Run Locally
+```text
+src/
+├── app/
+│   ├── page.tsx                  # Lobby (/)
+│   ├── rooms/[roomId]/page.tsx   # Statically generated room routes
+│   └── not-found.tsx             # Static 404 fallback
+├── components/
+│   ├── HotSeatApp.tsx            # 3-step round loop, 64px nav rail, Candidate Dossier
+│   ├── AudioBriefingButton.tsx   # Web Speech case/pushback/receipt player
+│   ├── SourceTheater.tsx         # Bounded YouTube clip modal (start -> end)
+│   ├── BrandAssets.tsx           # Custom SVG studio logo & reticle
+│   └── RoomEmblems.tsx           # Per-room SVG emblems
+├── data/rooms.ts                 # 4 rooms, 12 rounds, rubrics, jargon notes, clips
+└── lib/
+    ├── grading.ts                # Deterministic rubric + defense signal grader
+    └── youtube.ts                # Timestamp -> bounded YouTube embed/watch URLs
+```
 
 ```bash
 npm install
-npm run dev
-```
-
-Typecheck and build static export (`out/`):
-
-```bash
-npm run typecheck
-npm run build
+npm run dev        # local dev server
+npm run typecheck  # tsc --noEmit
+npm run build      # static export to out/
 ```
 
 ---
 
 ## Credits
 
-Grounded directly in transcripts and YouTube timestamps from **The Growth Podcast** by [Aakash Gupta](https://www.news.aakashg.com) ([`aakashg/growth-podcast-transcripts`](https://github.com/aakashg/growth-podcast-transcripts)).
+Built on transcripts and YouTube timestamps from **The Growth Podcast** by [Aakash Gupta](https://www.news.aakashg.com) ([`aakashg/growth-podcast-transcripts`](https://github.com/aakashg/growth-podcast-transcripts)).
