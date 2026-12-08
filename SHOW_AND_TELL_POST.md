@@ -36,7 +36,7 @@ Most hackathon/contest submissions bolt an LLM onto markdown and stop. We sweate
 - **Sentence-chunked voice briefing (`Listen`):** Uses browser-native Web Speech (`0.9×` / `1×` / `1.15×`) chunked at sentence boundaries with an optional **+ Options A–C** toggle so you can run rounds eyes-free like a live interviewer.
 - **Zero-spoiler `Key terms` decoder:** Jargon (*dogfooding*, *A/B interference*, *trace error analysis*) tucks into an on-demand drawer—so newer PMs aren't blocked and senior PMs aren't slowed down, without leaking the answer.
 - **Bounded `SourceTheater` modal + Keyboard flow:** `A/B/C` → `1/2/3` → `Escape`. Every verdict opens the exact `start → end` YouTube clip beside the verbatim quote inside the modal—never kicking you into a 2-hour timeline hunt.
-- **1-click `Copy Calibration Receipt` & Closed-Loop Next Actions:** Missed rubric criteria, red flags, and timed-out rounds don't vanish after Step 3—they persist into a **Next Actions Queue** on both your room debrief and Lobby Dossier (each linked straight to the exact YouTube receipt clip and room drill until cleared on replay), alongside a copyable scorecard.
+- **1-click `Copy Calibration Receipt` & Itemized Diagnostic (`Red flags` / `Missed signals` / `What to learn`):** Instead of hiding behind bare numbers like `2 Red flags` or `1/12 Signals`, clicking those counters opens an itemized **Diagnostic & Study Plan** on the home page—showing the exact red-flag habit triggered, which hiring signals you missed vs. unlocked, and what operator framework + timestamped clip (`start → end` + full episode) to learn next.
 
 ---
 

@@ -27,14 +27,19 @@ import { SourceTheater, type VideoClipTarget } from "./SourceTheater";
 import { RoomEmblem } from "./RoomEmblems";
 
 type RoundPhase = "decide" | "pushback" | "verdict";
+type DiagnosticTab = "flags" | "signals" | "study";
 
-interface NextActionItem {
+interface RoundDiagnostic {
   roundId: string;
   roundNumber: number;
   promptTitle: string;
   score: number;
+  redFlag: string | null;
+  unlockedSignal: string | null;
+  missedSignal: string | null;
   missedCriteria: string[];
   actionFix: string;
+  whatToLearn: string;
   timedOut: boolean;
   guest: string;
   youtubeUrl: string;
@@ -50,16 +55,16 @@ interface RoomProgress {
   completed: boolean;
   redFlagsCount: number;
   signalsCount: number;
-  nextActions?: NextActionItem[];
+  diagnostics?: RoundDiagnostic[];
 }
 
 type ProgressMap = Record<string, RoomProgress>;
 
-function extractRoomNextActions(
+function extractRoomDiagnostics(
   room: RoomData,
   evals: RoundEvaluation[]
-): NextActionItem[] {
-  const items: NextActionItem[] = [];
+): RoundDiagnostic[] {
+  const items: RoundDiagnostic[] = [];
   evals.forEach((ev, idx) => {
     const round = room.rounds[idx];
     if (!round) return;
@@ -67,27 +72,35 @@ function extractRoomNextActions(
       .filter((c) => c.status !== "hit")
       .map((c) => c.criterion.label);
 
-    if (
-      missedCriteria.length === 0 &&
-      !ev.redFlagTriggered &&
-      !ev.timedOut &&
-      ev.score >= 80
-    ) {
-      return;
-    }
+    const hasGap =
+      missedCriteria.length > 0 ||
+      Boolean(ev.redFlagTriggered) ||
+      ev.timedOut ||
+      ev.score < 80 ||
+      !ev.hiringSignalUnlocked;
 
     const actionFix =
       missedCriteria.length > 0 || ev.redFlagTriggered || ev.score < 80
         ? ev.coachingFix
-        : "Tighten delivery inside the 90s / 45s clock to drop the -8 pts hesitation penalty.";
+        : ev.timedOut
+        ? "Practice delivering this decision cleanly inside the 90s / 45s window to eliminate hesitation."
+        : round.masteryTakeaway;
+
+    const whatToLearn = hasGap
+      ? `${round.receipt.whatTopCandidatesSay} (${round.masteryTakeaway})`
+      : round.masteryTakeaway;
 
     items.push({
       roundId: round.id,
       roundNumber: round.roundNumber,
       promptTitle: round.promptTitle,
       score: ev.score,
+      redFlag: ev.redFlagTriggered,
+      unlockedSignal: ev.hiringSignalUnlocked,
+      missedSignal: ev.hiringSignalUnlocked ? null : round.hiringSignal,
       missedCriteria,
       actionFix,
+      whatToLearn,
       timedOut: ev.timedOut,
       guest: round.receipt.guest,
       youtubeUrl: round.receipt.youtubeUrl,
@@ -136,7 +149,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
   const [showContextNotes, setShowContextNotes] = useState(false);
   const [includeChoicesAudio, setIncludeChoicesAudio] = useState(false);
   const [showDefenseBox, setShowDefenseBox] = useState(false);
-  const [showAllActions, setShowAllActions] = useState(false);
+  const [diagTab, setDiagTab] = useState<DiagnosticTab>("flags");
 
   useEffect(() => {
     try {
@@ -293,7 +306,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       );
       const redFlagsCount = updatedEvals.filter((e) => e.redFlagTriggered).length;
       const signalsCount = updatedEvals.filter((e) => e.hiringSignalUnlocked).length;
-      const nextActions = extractRoomNextActions(activeRoom, updatedEvals);
+      const diagnostics = extractRoomDiagnostics(activeRoom, updatedEvals);
 
       setProgress((prev) => {
         const existing = prev[activeRoom.id];
@@ -305,7 +318,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
             completed: true,
             redFlagsCount,
             signalsCount,
-            nextActions,
+            diagnostics,
           },
         };
         try {
@@ -359,16 +372,74 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
     [progress]
   );
 
-  const allNextActions = useMemo(
+  const triggeredRedFlags = useMemo(
     () =>
       ROOMS.flatMap((room) =>
-        (progress[room.id]?.nextActions ?? []).map((item) => ({
-          room,
-          item,
-        }))
+        (progress[room.id]?.diagnostics ?? [])
+          .filter((d) => Boolean(d.redFlag))
+          .map((d) => ({ room, diag: d }))
       ),
     [progress]
   );
+
+  const missedSignalsList = useMemo(
+    () =>
+      ROOMS.flatMap((room) =>
+        (progress[room.id]?.diagnostics ?? [])
+          .filter((d) => Boolean(d.missedSignal))
+          .map((d) => ({ room, diag: d }))
+      ),
+    [progress]
+  );
+
+  const unlockedSignalsList = useMemo(
+    () =>
+      ROOMS.flatMap((room) =>
+        (progress[room.id]?.diagnostics ?? [])
+          .filter((d) => Boolean(d.unlockedSignal))
+          .map((d) => ({ room, diag: d }))
+      ),
+    [progress]
+  );
+
+  const studyItemsList = useMemo(
+    () =>
+      ROOMS.flatMap((room) =>
+        (progress[room.id]?.diagnostics ?? [])
+          .filter(
+            (d) =>
+              Boolean(d.redFlag) ||
+              Boolean(d.missedSignal) ||
+              d.missedCriteria.length > 0 ||
+              d.timedOut ||
+              d.score < 80
+          )
+          .map((d) => ({ room, diag: d }))
+      ),
+    [progress]
+  );
+
+  const legacyRoomsNeedingDetail = useMemo(
+    () =>
+      ROOMS.filter((room) => {
+        const p = progress[room.id];
+        return Boolean(
+          p?.completed &&
+            !p.diagnostics &&
+            (p.redFlagsCount > 0 || p.signalsCount < 3)
+        );
+      }),
+    [progress]
+  );
+
+  const jumpToDiagnostic = (tab: DiagnosticTab) => {
+    setDiagTab(tab);
+    window.setTimeout(() => {
+      document
+        .getElementById("dossier-diagnostic")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 30);
+  };
 
   const copyReceiptText = async (target: "debrief" | "dossier", text: string) => {
     try {
@@ -401,11 +472,18 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       `Readiness: ${overallReadiness}/100 · Rank: ${candidateRank}`,
       `Rooms cleared: ${roomsCleared}/${ROOMS.length} · Signals: ${totalSignals}/${ROOMS.length * 3} · Red flags: ${totalFlags}`,
       ...lines,
-      ...(allNextActions.length > 0
+      ...(triggeredRedFlags.length > 0
         ? [
-            `Next actions (${allNextActions.length}): ${allNextActions
+            `Red flags: ${triggeredRedFlags
+              .map(({ room, diag }) => `${room.num} R${diag.roundNumber}: ${diag.redFlag}`)
+              .join(" | ")}`,
+          ]
+        : []),
+      ...(missedSignalsList.length > 0
+        ? [
+            `Missed signals: ${missedSignalsList
               .slice(0, 3)
-              .map(({ room, item }) => `${room.num} R${item.roundNumber}: ${item.actionFix}`)
+              .map(({ diag }) => diag.missedSignal)
               .join(" | ")}`,
           ]
         : []),
@@ -675,18 +753,28 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Rooms</div>
                     <div className="dossier-stat-val">{roomsCleared}/{ROOMS.length}</div>
                   </div>
-                  <div className="dossier-stat-chip">
+                  <button
+                    type="button"
+                    className="dossier-stat-chip"
+                    onClick={() => jumpToDiagnostic("signals")}
+                    title="Inspect unlocked and missed hiring signals"
+                  >
                     <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Signals</div>
                     <div className="dossier-stat-val" style={{ color: totalSignals > 0 ? "var(--pos)" : "var(--ink)" }}>
                       {totalSignals}/{ROOMS.length * 3}
                     </div>
-                  </div>
-                  <div className="dossier-stat-chip">
+                  </button>
+                  <button
+                    type="button"
+                    className="dossier-stat-chip"
+                    onClick={() => jumpToDiagnostic("flags")}
+                    title="Inspect triggered red flags and fixes"
+                  >
                     <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Red flags</div>
                     <div className="dossier-stat-val" style={{ color: totalFlags > 0 ? "var(--neg)" : "var(--ink)" }}>
                       {totalFlags}
                     </div>
-                  </div>
+                  </button>
                 </div>
 
                 <div className="dossier-track-list">
@@ -733,82 +821,311 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     <span>2. Survive live VP or Bar-Raiser pushback</span>
                     <span>3. Unseal rubric &amp; watch YouTube clip receipt</span>
                   </div>
-                ) : allNextActions.length > 0 ? (
+                ) : (
                   <div className="action-queue-box">
                     <div className="action-queue-head">
-                      <span className="kicker-label" style={{ color: "var(--warn)" }}>
-                        Next actions ({allNextActions.length})
+                      <span
+                        className="kicker-label"
+                        style={{ color: totalFlags > 0 ? "var(--neg)" : studyItemsList.length > 0 ? "var(--warn)" : "var(--pos)" }}
+                      >
+                        {totalFlags > 0
+                          ? `${totalFlags} Red flag${totalFlags === 1 ? "" : "s"} · ${Math.max(0, roomsCleared * 3 - totalSignals)} missed signal${roomsCleared * 3 - totalSignals === 1 ? "" : "s"}`
+                          : studyItemsList.length > 0
+                          ? `${studyItemsList.length} Gap${studyItemsList.length === 1 ? "" : "s"} to study`
+                          : "All completed loops clean"}
                       </span>
-                      {allNextActions.length > 2 && (
-                        <button
-                          type="button"
-                          className="ghost-btn"
-                          style={{ padding: "2px 8px", fontSize: "0.72rem" }}
-                          onClick={() => setShowAllActions((v) => !v)}
-                        >
-                          {showAllActions ? "Show top 2" : `Show all ${allNextActions.length}`}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="ghost-btn"
+                        style={{ padding: "2px 8px", fontSize: "0.72rem" }}
+                        onClick={() =>
+                          jumpToDiagnostic(
+                            triggeredRedFlags.length > 0
+                              ? "flags"
+                              : missedSignalsList.length > 0
+                              ? "signals"
+                              : "study"
+                          )
+                        }
+                      >
+                        <span>Inspect below ↓</span>
+                      </button>
                     </div>
-                    {(showAllActions ? allNextActions : allNextActions.slice(0, 2)).map(
-                      ({ room, item }) => (
-                        <div key={`${room.id}-${item.roundId}`} className="action-queue-item">
-                          <div className="action-queue-meta">
-                            <span>
-                              {room.num} · Round {item.roundNumber}
-                            </span>
-                            <span>{item.score}/100</span>
-                          </div>
-                          <div className="action-queue-fix">{item.actionFix}</div>
-                          <div className="action-queue-controls">
-                            <button
-                              type="button"
-                              className="ghost-btn"
-                              style={{ padding: "3px 8px", fontSize: "0.72rem" }}
-                              onClick={() =>
-                                setClipTarget({
-                                  youtubeUrl: item.youtubeUrl,
-                                  startTs: item.startTs,
-                                  endTs: item.endTs,
-                                  title: item.episodeTitle,
-                                  guest: item.guest,
-                                  quote: item.quote,
-                                })
-                              }
-                            >
-                              <PlayIcon size={11} />
-                              <span>Receipt ({item.startTs})</span>
-                            </button>
-                            <Link
-                              href={`/rooms/${room.id}`}
-                              style={{
-                                fontSize: "0.74rem",
-                                fontFamily: "var(--mono)",
-                                color: "var(--ink)",
-                                textDecoration: "none",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 4,
-                              }}
-                            >
-                              <span>Drill</span>
-                              <ArrowRightIcon size={11} />
-                            </Link>
-                          </div>
+                    {triggeredRedFlags[0] ? (
+                      <div className="action-queue-item" style={{ borderLeft: "2px solid var(--neg)" }}>
+                        <div className="action-queue-meta">
+                          <span>Top red flag · {triggeredRedFlags[0].room.num} R{triggeredRedFlags[0].diag.roundNumber}</span>
                         </div>
-                      )
-                    )}
-                  </div>
-                ) : (
-                  <div className="dossier-protocol" style={{ borderColor: "color-mix(in srgb, var(--pos) 40%, transparent)" }}>
-                    <div className="kicker-label" style={{ color: "var(--pos)", marginBottom: 2 }}>
-                      Action queue clear
-                    </div>
-                    <span>All cleared rounds passed without open rubric gaps.</span>
+                        <div className="action-queue-fix" style={{ color: "var(--ink)" }}>
+                          {triggeredRedFlags[0].diag.redFlag}
+                        </div>
+                      </div>
+                    ) : missedSignalsList[0] ? (
+                      <div className="action-queue-item" style={{ borderLeft: "2px solid var(--warn)" }}>
+                        <div className="action-queue-meta">
+                          <span>Missed signal · {missedSignalsList[0].room.num} R{missedSignalsList[0].diag.roundNumber}</span>
+                        </div>
+                        <div className="action-queue-fix" style={{ color: "var(--ink)" }}>
+                          {missedSignalsList[0].diag.missedSignal}
+                        </div>
+                      </div>
+                    ) : legacyRoomsNeedingDetail.length > 0 ? (
+                      <div className="action-queue-item">
+                        <div className="action-queue-fix">
+                          See the Diagnostic &amp; Study Plan below to inspect your flagged habits and missed competencies.
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </aside>
             </section>
+
+            {roomsCleared > 0 && (
+              <section id="dossier-diagnostic" className="diagnostic-section anim-in">
+                <div className="diagnostic-header">
+                  <div>
+                    <div className="kicker-label" style={{ marginBottom: 4 }}>
+                      Closed-loop diagnostic · Across {roomsCleared} completed room{roomsCleared === 1 ? "" : "s"}
+                    </div>
+                    <h2 className="section-title" style={{ fontSize: "1.65rem" }}>
+                      Red flags, missed signals &amp; what to learn next
+                    </h2>
+                  </div>
+                  <div className="diagnostic-tabs">
+                    <button
+                      type="button"
+                      className={`diag-tab-btn ${diagTab === "flags" ? "active" : ""}`}
+                      onClick={() => setDiagTab("flags")}
+                    >
+                      <span>Red flags ({totalFlags})</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`diag-tab-btn ${diagTab === "signals" ? "active" : ""}`}
+                      onClick={() => setDiagTab("signals")}
+                    >
+                      <span>Missed signals ({missedSignalsList.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`diag-tab-btn ${diagTab === "study" ? "active" : ""}`}
+                      onClick={() => setDiagTab("study")}
+                    >
+                      <span>What to learn &amp; practice ({studyItemsList.length})</span>
+                    </button>
+                  </div>
+                </div>
+
+                {legacyRoomsNeedingDetail.length > 0 && (
+                  <div className="verdict-banner warn" style={{ marginBottom: 14 }}>
+                    <div className="verdict-kicker">Earlier session summary</div>
+                    <p style={{ margin: "4px 0 0", fontSize: "0.86rem", color: "var(--ink-soft)" }}>
+                      {legacyRoomsNeedingDetail.map((r) => r.title).join(", ")} logged counts before itemized diagnostics were added. Complete that room once more to capture exact red-flag quotes and missed signal prescriptions below.
+                    </p>
+                  </div>
+                )}
+
+                {diagTab === "flags" && (
+                  triggeredRedFlags.length > 0 ? (
+                    <div className="diagnostic-grid">
+                      {triggeredRedFlags.map(({ room, diag }) => (
+                        <article key={`${room.id}-${diag.roundId}`} className="diag-card flag">
+                          <div>
+                            <div className="action-queue-meta" style={{ marginBottom: 6 }}>
+                              <span>{room.num} · Round {diag.roundNumber} · {room.track}</span>
+                              <span style={{ color: "var(--neg)" }}>{diag.score}/100</span>
+                            </div>
+                            <div className="diag-card-title">{diag.redFlag}</div>
+                            <p className="diag-card-learn" style={{ margin: "8px 0 0" }}>
+                              <strong style={{ color: "var(--ink)" }}>What to do instead:</strong>{" "}
+                              {diag.actionFix}
+                            </p>
+                          </div>
+                          <div className="diag-card-foot">
+                            <button
+                              type="button"
+                              className="ghost-btn"
+                              onClick={() =>
+                                setClipTarget({
+                                  youtubeUrl: diag.youtubeUrl,
+                                  startTs: diag.startTs,
+                                  endTs: diag.endTs,
+                                  title: diag.episodeTitle,
+                                  guest: diag.guest,
+                                  quote: diag.quote,
+                                })
+                              }
+                            >
+                              <PlayIcon size={13} />
+                              <span>Study {diag.guest} ({diag.startTs})</span>
+                            </button>
+                            <a
+                              href={diag.youtubeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ fontSize: "0.78rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                            >
+                              <span>Full episode</span>
+                              <ExternalLinkIcon size={12} />
+                            </a>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="verdict-banner pass" style={{ marginBottom: 0 }}>
+                      <div className="verdict-kicker">No itemized red flags</div>
+                      <p style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
+                        {totalFlags > 0
+                          ? "Complete a fresh run of earlier rooms to itemize red-flag quotes here."
+                          : "Zero red flags triggered across your itemized runs."}
+                      </p>
+                    </div>
+                  )
+                )}
+
+                {diagTab === "signals" && (
+                  <>
+                    {missedSignalsList.length > 0 ? (
+                      <div className="diagnostic-grid">
+                        {missedSignalsList.map(({ room, diag }) => (
+                          <article key={`${room.id}-${diag.roundId}`} className="diag-card signal-missed">
+                            <div>
+                              <div className="action-queue-meta" style={{ marginBottom: 6 }}>
+                                <span>Missed signal · {room.num} Round {diag.roundNumber}</span>
+                                <span>{diag.score}/100</span>
+                              </div>
+                              <div className="diag-card-title">{diag.missedSignal}</div>
+                              {diag.missedCriteria.length > 0 && (
+                                <p className="diag-card-learn" style={{ margin: "6px 0 0", color: "var(--warn)" }}>
+                                  Missed criteria: {diag.missedCriteria.join(" · ")}
+                                </p>
+                              )}
+                              <p className="diag-card-learn" style={{ margin: "6px 0 0" }}>
+                                <strong style={{ color: "var(--ink)" }}>What to learn:</strong>{" "}
+                                {diag.whatToLearn}
+                              </p>
+                            </div>
+                            <div className="diag-card-foot">
+                              <button
+                                type="button"
+                                className="ghost-btn"
+                                onClick={() =>
+                                  setClipTarget({
+                                    youtubeUrl: diag.youtubeUrl,
+                                    startTs: diag.startTs,
+                                    endTs: diag.endTs,
+                                    title: diag.episodeTitle,
+                                    guest: diag.guest,
+                                    quote: diag.quote,
+                                  })
+                                }
+                              >
+                                <PlayIcon size={13} />
+                                <span>Watch {diag.guest} ({diag.startTs})</span>
+                              </button>
+                              <Link
+                                href={`/rooms/${room.id}`}
+                                style={{ fontSize: "0.78rem", fontFamily: "var(--mono)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+                              >
+                                <span>Retake room</span>
+                                <ArrowRightIcon size={12} />
+                              </Link>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="verdict-banner pass" style={{ marginBottom: 0 }}>
+                        <div className="verdict-kicker">No missed signals recorded</div>
+                        <p style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
+                          Every itemized round completed so far unlocked its hiring signal.
+                        </p>
+                      </div>
+                    )}
+
+                    {unlockedSignalsList.length > 0 && (
+                      <div className="diag-unlocked-strip">
+                        <div className="kicker-label" style={{ color: "var(--pos)" }}>
+                          Unlocked hiring signals ({unlockedSignalsList.length})
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: 18, fontSize: "0.84rem", color: "var(--ink-soft)" }}>
+                          {unlockedSignalsList.map(({ room, diag }) => (
+                            <li key={`${room.id}-${diag.roundId}`} style={{ marginBottom: 2 }}>
+                              <strong style={{ color: "var(--ink)" }}>{room.num} R{diag.roundNumber}:</strong>{" "}
+                              {diag.unlockedSignal}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {diagTab === "study" && (
+                  studyItemsList.length > 0 ? (
+                    <div className="diagnostic-grid">
+                      {studyItemsList.map(({ room, diag }) => (
+                        <article key={`${room.id}-${diag.roundId}`} className="diag-card signal-unlocked" style={{ borderLeftColor: "var(--brass)" }}>
+                          <div>
+                            <div className="action-queue-meta" style={{ marginBottom: 6 }}>
+                              <span>{room.track} · Round {diag.roundNumber}</span>
+                              <span>{diag.episodeTitle}</span>
+                            </div>
+                            <div className="diag-card-title">{diag.promptTitle}</div>
+                            <p className="diag-card-learn" style={{ margin: "8px 0 0" }}>
+                              <strong style={{ color: "var(--ink)" }}>Concept &amp; habit to master:</strong>{" "}
+                              {diag.whatToLearn}
+                            </p>
+                            <p className="diag-card-learn" style={{ margin: "6px 0 0" }}>
+                              <strong style={{ color: "var(--ink)" }}>Actionable change:</strong>{" "}
+                              {diag.actionFix}
+                            </p>
+                          </div>
+                          <div className="diag-card-foot">
+                            <button
+                              type="button"
+                              className="secondary-btn"
+                              style={{ padding: "6px 12px", fontSize: "0.8rem" }}
+                              onClick={() =>
+                                setClipTarget({
+                                  youtubeUrl: diag.youtubeUrl,
+                                  startTs: diag.startTs,
+                                  endTs: diag.endTs,
+                                  title: diag.episodeTitle,
+                                  guest: diag.guest,
+                                  quote: diag.quote,
+                                })
+                              }
+                            >
+                              <PlayIcon size={13} />
+                              <span>Watch {diag.guest} ({diag.startTs}–{diag.endTs})</span>
+                            </button>
+                            <a
+                              href={diag.youtubeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ fontSize: "0.78rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                            >
+                              <span>Full episode</span>
+                              <ExternalLinkIcon size={12} />
+                            </a>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="verdict-banner pass" style={{ marginBottom: 0 }}>
+                      <div className="verdict-kicker">Ready for the live panel</div>
+                      <p style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
+                        No open study gaps across your itemized rooms. Challenge any remaining unplayed tracks below.
+                      </p>
+                    </div>
+                  )
+                )}
+              </section>
+            )}
 
             <div className="section-bar">
               <h2 className="section-title">Choose your room</h2>
@@ -1455,7 +1772,16 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
               const signals = roundEvals
                 .map((e) => e.hiringSignalUnlocked)
                 .filter(Boolean) as string[];
-              const debriefActions = extractRoomNextActions(activeRoom, roundEvals);
+              const debriefDiagnostics = extractRoomDiagnostics(activeRoom, roundEvals);
+              const missedRoomSignals = debriefDiagnostics.filter((d) => Boolean(d.missedSignal));
+              const debriefGaps = debriefDiagnostics.filter(
+                (d) =>
+                  Boolean(d.redFlag) ||
+                  Boolean(d.missedSignal) ||
+                  d.missedCriteria.length > 0 ||
+                  d.timedOut ||
+                  d.score < 80
+              );
               const overallCall =
                 avg >= 82 && flags.length === 0
                   ? "Strong Hire — Ready for bar calibration"
@@ -1521,7 +1847,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
 
                   {signals.length > 0 && (
                     <div className="verdict-banner pass">
-                      <div className="verdict-kicker">Verified hiring signals</div>
+                      <div className="verdict-kicker">Verified hiring signals ({signals.length}/3)</div>
                       <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                         {signals.map((s, i) => (
                           <li key={i} style={{ marginBottom: 4, fontSize: "0.9rem" }}>
@@ -1532,15 +1858,30 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     </div>
                   )}
 
-                  {debriefActions.length > 0 ? (
+                  {missedRoomSignals.length > 0 && (
+                    <div className="verdict-banner warn">
+                      <div className="verdict-kicker">
+                        Hiring signals missed in this room ({missedRoomSignals.length}/3)
+                      </div>
+                      <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                        {missedRoomSignals.map((m) => (
+                          <li key={m.roundId} style={{ marginBottom: 4, fontSize: "0.9rem" }}>
+                            <strong>Round {m.roundNumber}:</strong> {m.missedSignal}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {debriefGaps.length > 0 ? (
                     <div className="debrief-actions-card">
                       <div className="action-queue-head">
                         <div className="verdict-kicker" style={{ color: "var(--warn)", margin: 0 }}>
-                          Next actions to close the loop ({debriefActions.length})
+                          What to learn &amp; fix before your real loop ({debriefGaps.length})
                         </div>
-                        <span className="kicker-label">Saved to Candidate Dossier</span>
+                        <span className="kicker-label">Saved to Home Diagnostic</span>
                       </div>
-                      {debriefActions.map((act) => (
+                      {debriefGaps.map((act) => (
                         <div key={act.roundId} className="debrief-action-row">
                           <div className="action-queue-meta">
                             <span>
@@ -1556,10 +1897,15 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                             </div>
                           )}
                           <div style={{ fontSize: "0.88rem", color: "var(--ink-soft)" }}>
-                            <strong style={{ color: "var(--ink)" }}>Next rep:</strong>{" "}
+                            <strong style={{ color: "var(--ink)" }}>What to learn:</strong>{" "}
+                            {act.whatToLearn}
+                          </div>
+                          <div style={{ fontSize: "0.86rem", color: "var(--ink-soft)" }}>
+                            <strong style={{ color: "var(--ink)" }}>How to fix it:</strong>{" "}
                             {act.actionFix}
                           </div>
-                          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            <span className="kicker-label">{act.episodeTitle}</span>
                             <button
                               type="button"
                               className="ghost-btn"
@@ -1576,7 +1922,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                             >
                               <PlayIcon size={13} />
                               <span>
-                                Review {act.guest} ({act.startTs})
+                                Study {act.guest} ({act.startTs})
                               </span>
                             </button>
                           </div>
@@ -1587,7 +1933,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     <div className="verdict-banner pass">
                       <div className="verdict-kicker">Loop closed</div>
                       <p style={{ margin: "4px 0 0", fontSize: "0.9rem" }}>
-                        Every rubric criterion in {activeRoom.title} passed cleanly under the clock.
+                        Every rubric criterion and hiring signal in {activeRoom.title} passed cleanly under the clock.
                       </p>
                     </div>
                   )}
@@ -1646,11 +1992,14 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                             `Verdict: ${overallCall}`,
                             `Score: ${avg}/100 · Signals: ${signals.length}/3 · Red flags: ${flags.length} · Rank: ${candidateRank}`,
                             `Rounds: ${roundLine}`,
-                            ...(debriefActions.length > 0
+                            ...(flags.length > 0
+                              ? [`Red flags: ${flags.join(" | ")}`]
+                              : []),
+                            ...(missedRoomSignals.length > 0
                               ? [
-                                  `Next rep: ${debriefActions
-                                    .map((a) => `R${a.roundNumber}`)
-                                    .join(", ")}`,
+                                  `Missed signals: ${missedRoomSignals
+                                    .map((m) => `R${m.roundNumber}: ${m.missedSignal}`)
+                                    .join(" | ")}`,
                                 ]
                               : []),
                             `Try this room: ${SITE_URL}/rooms/${activeRoom.id}`,

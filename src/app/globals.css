@@ -716,6 +716,17 @@ a:hover {
   border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--line);
+  text-align: left;
+}
+
+button.dossier-stat-chip {
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+
+button.dossier-stat-chip:hover {
+  border-color: var(--brass);
+  transform: translateY(-1px);
 }
 
 .dossier-stat-val {
@@ -1805,6 +1816,128 @@ a:hover {
   border-radius: var(--r-sm);
   border: 1px solid var(--line);
   background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Home Diagnostic & Study Plan */
+.diagnostic-section {
+  background: var(--surface);
+  border: 1px solid var(--line-hi);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  margin-bottom: 32px;
+}
+
+.diagnostic-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+
+.diagnostic-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diag-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.diag-tab-btn:hover {
+  border-color: var(--line-hi);
+  color: var(--ink);
+}
+
+.diag-tab-btn.active {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+  color: var(--brass);
+}
+
+.diagnostic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 820px) {
+  .diagnostic-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diag-card {
+  padding: 16px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diag-card.flag {
+  border-left: 3px solid var(--neg);
+}
+
+.diag-card.signal-missed {
+  border-left: 3px solid var(--warn);
+}
+
+.diag-card.signal-unlocked {
+  border-left: 3px solid var(--pos);
+}
+
+.diag-card-title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.diag-card-learn {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  line-height: 1.48;
+}
+
+.diag-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.diag-unlocked-strip {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--pos) 35%, transparent);
+  background: var(--pos-soft);
   display: flex;
   flex-direction: column;
   gap: 6px;
