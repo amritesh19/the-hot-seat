@@ -13,6 +13,7 @@ import {
   ArrowRightIcon,
   CheckIcon,
   ClockIcon,
+  CopyIcon,
   ExternalLinkIcon,
   HelpIcon,
   HomeIcon,
@@ -39,6 +40,7 @@ type ProgressMap = Record<string, RoomProgress>;
 
 const STORAGE_KEY = "the-hot-seat-progress-v1";
 const THEME_KEY = "the-hot-seat-theme-v1";
+const SITE_URL = "https://the-hot-seat-eight.vercel.app";
 
 function formatClock(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -60,6 +62,11 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
 
   const [timerOn, setTimerOn] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState(90);
+  const [timedOutPhases, setTimedOutPhases] = useState<{ decide: boolean; pushback: boolean }>({
+    decide: false,
+    pushback: false,
+  });
+  const [copiedTarget, setCopiedTarget] = useState<"debrief" | "dossier" | null>(null);
 
   const [roundEvals, setRoundEvals] = useState<RoundEvaluation[]>([]);
   const [showDebrief, setShowDebrief] = useState(false);
@@ -113,7 +120,12 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
 
   useEffect(() => {
     if (!activeRound || !timerOn || phase === "verdict") return;
-    if (secondsLeft <= 0) return;
+    if (secondsLeft <= 0) {
+      setTimedOutPhases((prev) =>
+        prev[phase] ? prev : { ...prev, [phase]: true }
+      );
+      return;
+    }
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
@@ -154,6 +166,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
     setRoundEvals([]);
     setShowDebrief(false);
     setSecondsLeft(90);
+    setTimedOutPhases({ decide: false, pushback: false });
   }, [initialRoomId]);
 
   const enterRoom = (room: RoomData) => {
@@ -168,6 +181,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       setRoundEvals([]);
       setShowDebrief(false);
       setSecondsLeft(90);
+      setTimedOutPhases({ decide: false, pushback: false });
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -203,7 +217,9 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
     const cnt = activeRound.counterOptions.find((c) => c.id === selectedCounterId);
     if (!opt || !cnt) return;
 
-    const evaluation = evaluateRound(activeRound, opt, cnt, defenseText);
+    const evaluation = evaluateRound(activeRound, opt, cnt, defenseText, {
+      timedOut: timedOutPhases.decide || timedOutPhases.pushback,
+    });
     const updatedEvals = [...roundEvals, evaluation];
     setRoundEvals(updatedEvals);
     setPhase("verdict");
@@ -248,6 +264,7 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
       setShowDefenseBox(false);
       setShowContextNotes(false);
       setSecondsLeft(90);
+      setTimedOutPhases({ decide: false, pushback: false });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       setShowDebrief(true);
@@ -276,6 +293,41 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
     () => ROOMS.reduce((sum, r) => sum + (progress[r.id]?.redFlagsCount ?? 0), 0),
     [progress]
   );
+
+  const copyReceiptText = async (target: "debrief" | "dossier", text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const el = document.createElement("textarea");
+      el.value = text;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    }
+    setCopiedTarget(target);
+    window.setTimeout(() => {
+      setCopiedTarget((curr) => (curr === target ? null : curr));
+    }, 2200);
+  };
+
+  const buildDossierReceipt = () => {
+    const lines = ROOMS.map((r) => {
+      const p = progress[r.id];
+      return p?.completed
+        ? `- ${r.title}: ${p.bestScore}/100 (${p.signalsCount}/3 signals, ${p.redFlagsCount} flags)`
+        : `- ${r.title}: Not played`;
+    });
+    return [
+      `The Hot Seat — Candidate Dossier`,
+      `Readiness: ${overallReadiness}/100 · Rank: ${candidateRank}`,
+      `Rooms cleared: ${roomsCleared}/${ROOMS.length} · Signals: ${totalSignals}/${ROOMS.length * 3} · Red flags: ${totalFlags}`,
+      ...lines,
+      `Challenge it: ${SITE_URL}/`,
+    ].join("\n");
+  };
 
   const candidateRank = useMemo(() => {
     if (roomsCleared === 0) return "Unranked";
@@ -521,6 +573,19 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                   <span className="rank-badge">{candidateRank}</span>
                 </div>
 
+                {roomsCleared > 0 && (
+                  <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      onClick={() => copyReceiptText("dossier", buildDossierReceipt())}
+                    >
+                      {copiedTarget === "dossier" ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                      <span>{copiedTarget === "dossier" ? "Copied dossier" : "Copy dossier"}</span>
+                    </button>
+                  </div>
+                )}
+
                 <div className="dossier-stats-row">
                   <div className="dossier-stat-chip">
                     <div className="kicker-label" style={{ fontSize: "0.68rem" }}>Rooms</div>
@@ -703,11 +768,17 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     </button>
                     <div
                       className={`timer-pill ${
-                        secondsLeft <= 15 && secondsLeft > 0 && timerOn ? "urgent" : ""
+                        timerOn && secondsLeft <= 15 ? "urgent" : ""
                       }`}
                     >
                       <ClockIcon size={14} />
-                      <span>{secondsLeft === 0 ? "Untimed" : formatClock(secondsLeft)}</span>
+                      <span>
+                        {!timerOn
+                          ? "Paused"
+                          : secondsLeft === 0
+                          ? "Time up (-8)"
+                          : formatClock(secondsLeft)}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -988,6 +1059,13 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                     {currentEval.hiringSignalUnlocked && (
                       <div className="verdict-callout" style={{ color: "var(--pos)" }}>
                         <strong>Hiring signal unlocked:</strong> {currentEval.hiringSignalUnlocked}
+                      </div>
+                    )}
+
+                    {currentEval.timedOut && (
+                      <div className="verdict-callout" style={{ color: "var(--warn)" }}>
+                        <strong>Clock expired (-{currentEval.hesitationPenalty} pts):</strong>{" "}
+                        Stalling past the beat costs executive presence under time pressure.
                       </div>
                     )}
 
@@ -1331,10 +1409,38 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                    <button type="button" className="secondary-btn" onClick={exitToLobby}>
-                      <ArrowLeftIcon size={14} />
-                      <span>All rooms</span>
-                    </button>
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                      <button type="button" className="secondary-btn" onClick={exitToLobby}>
+                        <ArrowLeftIcon size={14} />
+                        <span>All rooms</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => {
+                          const roundLine = roundEvals
+                            .map((ev, i) => `R${i + 1} ${ev.score}`)
+                            .join(" | ");
+                          const text = [
+                            `The Hot Seat — ${activeRoom.title}`,
+                            `Verdict: ${overallCall}`,
+                            `Score: ${avg}/100 · Signals: ${signals.length}/3 · Red flags: ${flags.length} · Rank: ${candidateRank}`,
+                            `Rounds: ${roundLine}`,
+                            `Try this room: ${SITE_URL}/rooms/${activeRoom.id}`,
+                          ].join("\n");
+                          copyReceiptText("debrief", text);
+                        }}
+                      >
+                        {copiedTarget === "debrief" ? (
+                          <CheckIcon size={14} />
+                        ) : (
+                          <CopyIcon size={14} />
+                        )}
+                        <span>
+                          {copiedTarget === "debrief" ? "Copied receipt!" : "Copy Calibration Receipt"}
+                        </span>
+                      </button>
+                    </div>
                     <button
                       type="button"
                       className="primary-btn"

@@ -14,6 +14,8 @@ export type RoundEvaluation = {
   hiringSignalUnlocked: string | null;
   defenseSignalsMatched: string[];
   defenseUsed: boolean;
+  timedOut: boolean;
+  hesitationPenalty: number;
   criteriaResults: CriterionResult[];
   coachingFix: string;
 };
@@ -22,7 +24,8 @@ export function evaluateRound(
   round: RoundData,
   selectedOption: DecisionOption,
   selectedCounter: CounterOption,
-  defenseText: string
+  defenseText: string,
+  options?: { timedOut?: boolean }
 ): RoundEvaluation {
   const normalized = defenseText.toLowerCase();
   const defenseUsed = normalized.trim().length >= 12;
@@ -51,7 +54,9 @@ export function evaluateRound(
     }
   }
 
-  const score = Math.min(100, Math.max(0, baseScore));
+  const timedOut = Boolean(options?.timedOut);
+  const hesitationPenalty = timedOut ? 8 : 0;
+  const score = Math.min(100, Math.max(0, baseScore - hesitationPenalty));
 
   let verdictTier: "pass" | "warn" | "fail" = "warn";
   let verdictHeadline = "Mixed Signal — Survived the Pushback, Left Calibration Points";
@@ -141,6 +146,8 @@ export function evaluateRound(
     hiringSignalUnlocked,
     defenseSignalsMatched: matchedSignals.map((s) => s.label),
     defenseUsed,
+    timedOut,
+    hesitationPenalty,
     criteriaResults,
     coachingFix,
   };

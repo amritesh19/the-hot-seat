@@ -1,31 +1,56 @@
-# The Hot Seat: 12 PM interview pushbacks you can't bluff through (with timestamped podcast receipts)
+# The Hot Seat — Survive VP pushbacks grounded in 166 Growth Podcast transcripts (playable in-browser)
 
-**Play it:** https://the-hot-seat-eight.vercel.app/ (no sign-up, no API keys, works on desktop & mobile)  
-**Code:** https://github.com/amritesh19/the-hot-seat
+**Play live (no sign-up, no API keys):** https://the-hot-seat-eight.vercel.app/  
+**Source code:** https://github.com/amritesh19/the-hot-seat
 
-Ask a plain LLM how to prep an AI PM eval review or negotiate a Principal vs. Director title and it gives you polite textbook checklists (`"score replies 1–5"`, `"focus on impact, not titles"`). Hiring managers on this podcast actively fail candidates for saying those exact things.
-
-**The Hot Seat** turns those real hiring rubrics and red flags into a 3-round pressure simulator where the interviewer **interrupts you mid-answer**.
+[![The Hot Seat — Studio Lobby and Candidate Dossier](https://raw.githubusercontent.com/amritesh19/the-hot-seat/main/public/assets/showcase-lobby.jpg)](https://the-hot-seat-eight.vercel.app/)
 
 ---
 
-### How a round works (time-gated, sealed rubrics, seniority calibration)
-1. **Make the initial call (`90s` clock):** Read the brief—or hit **Listen** to hear the case read aloud—check the plain-English **Key terms** decoder if you hit jargon like *dogfooding* or *A/B interference*, and pick **A, B, or C** (plus an optional 60s written defense for `+15 pts`). The hiring rubric stays **sealed** until you finish so you can't game the answer.
-2. **Survive the live interruption (`45s` clock):** A VP, CFO, CEO, or Bar-Raiser pushes back immediately (`"The SVP wants a single 1-to-5 score on the weekly dashboard—why shouldn't we give them 1-to-5?"`). You have to hold your ground without folding into a trap.
-3. **Unseal the rubric, seniority signal & video receipt:** Grades your call (`50` initial + `35` pushback + `15` defense signals) against timestamped criteria, flags any IC/junior trap triggered vs. senior altitude unlocked, and plays the bounded YouTube clip right inside the app. Across rooms, your Candidate Dossier calibrates your rank from **`Senior IC`** → **`Staff / Director`** (`>= 68`) → **`VP Bar-Raiser`** (`>= 82` across `>= 3` rooms).
+### Quick test before you scroll:
+
+> *Your SVP walks into the AI Evals review: "Engineering says binary Pass/Fail is too reductive. Put a single 1-to-5 quality score on the weekly dashboard." You have **45 seconds** on the clock. What do you say back?*
+
+Ask `/ask-the-pod` or ChatGPT and you can browse polite advice at your own pace (`"explain pros and cons"`, `"suggest a phased scorecard"`). In a real `$350K–$750K+` loop, **you don't get to peek at the rubric first**—and folding under a polite VP interruption triggers an instant red flag.
+
+**The Hot Seat** turns the real hiring rubrics, contrarian calls, and red flags from `aakashg/growth-podcast-transcripts` into a **time-gated, sealed-rubric pushback simulator** with timestamped YouTube clip receipts.
 
 ---
 
-### 4 rooms built directly from the transcripts
-- **FAANG AI Evals Loop (`$350K–$750K+`):** Binary Pass/Fail vs. 1–5 Likert scales (*Hamel Husain & Shreya Shankar*, `00:09:00`), Prompt vs. RAG vs. Fine-tuning (*Aman Khan*, `01:39:10`), Colab trace grit (*Marily Nika*, `00:27:23`), and 3-iteration AI taste (*Mahesh Yadav*, `00:33:05`).
-- **Series B Growth Review (`$250K–$450K`):** Owning a metric vs. an app surface (*Andre Nader*, `00:00:00`), shrinking radius `7km → 3km` in a 3-sided crunch (*Anuj Rathi*, `00:09:07`), and Free Delivery beating 2× pricier coupons (`00:16:40`, `00:24:13`).
-- **Hostile Stakeholder Pushback (`$220K–$400K`):** Escaping the "Waiter PM" backlog trap (*David Pereira*, `00:14:52`), forcing a CEO to *"pick one, not two"* (`00:48:46`), and spotting 1-shot AI strategy slop + polite Zoom fake alignment (*Matthew Wensing*, `00:38:28`).
-- **\$500K+ Leadership Screen (`$500K–$950K+`):** Complexity altitude (*Satish Mummareddy*, `00:48:37`), fixing systems over IC heroics (*Julie Zhuo*, `00:29:28`), 25-minute speed thinking (`01:01:17`), and 30-60-90 + title authority (*Collin Lernell*, `01:38:48`, `01:41:28`).
+### Why build a simulator instead of another podcast RAG chatbot?
+
+| Trap Scenario | What a Generic Chatbot Advises | What Podcast Hiring Managers Actually Grade On |
+| :--- | :--- | :--- |
+| **Scoring an AI beta** | *"Use a 1–5 LLM-as-judge scale to track weekly trend averages."* | **Hamel Husain & Shreya Shankar (`00:09:00`):** 1–5 averages (`3.2` vs `3.7`) cannot be calibrated—inspect traces and lock **binary Pass/Fail** criteria tied to shipping. |
+| **AI policy hallucinations** | *"Fine-tune an open-weights model on your past support tickets."* | **Aman Khan (`01:39:10`):** Never fine-tune mutable facts—fix retrieval with **RAG**, sculpt behavior via **prompts**, and save fine-tuning for latency/cost at scale. |
+| **Down-level (`Principal` vs `Director`)** | *"Titles don't matter in flat orgs—focus on impact first."* | **Collin Lernell (`01:41:28`):** Cross-org partners route around Principals—anchor authority on decisions and hand the VP a written **30-60-90** plan. |
 
 ---
 
-### Honest limits
-- **No external LLM grading yet:** Runs 100% statically (`Next.js` export) with deterministic choice + defense-keyword grading, so it stays instant and free with zero API keys—at the cost of not parsing nuanced free-form essays.
-- **4 curated rooms / 12 rounds:** Built for depth, bespoke pushbacks, and verified clip ranges rather than auto-generating thin quizzes across all 166 episodes.
+### How it tests seniority under pressure (not product trivia)
 
-Curious which room feels closest to your hardest real-world loop—and which guest disagreement should become Room 05.
+1. **Step 1 · Initial Call (`90s` clock):** Pick `A`, `B`, or `C` (or click **Listen** for Web Speech narration + toggle **Key terms** for plain-English definitions of *dogfooding*, *A/B interference*, etc.). Optionally add a 60s written defense (`+15 pts`) checked against live signal keywords.
+2. **Step 2 · Live Interruption (`45s` clock):** Before seeing any score, an interviewer cuts in (`"This deal is $250K ARR and the CEO is CC'd—are you blocking revenue?"`). Stalling past `00:00` in timed mode triggers a **`-8 pts` hesitation penalty**.
+3. **Step 3 · Unsealed Rubric, Seniority Calibration & Video Receipt:** Only now does the rubric unseal (`50` call + `35` pushback + `15` defense). You see which **Hiring Signals** vs. **IC Red Flags** you triggered, plus a bounded YouTube clip (`start → end`) embedded inside the app.
+4. **Candidate Dossier & Shareable Receipt:** Tracks your composite rank across all 4 rooms (**`Senior IC`** → **`Staff / Director`** `>= 68` → **`VP Bar-Raiser`** `>= 82` across `>= 3` rooms) with a **1-click Copy Calibration Receipt** button.
+
+---
+
+### Jump straight into any of the 4 rooms (`12` rounds)
+
+- [**01 · FAANG AI Evals Loop (`$350K–$750K+`)**](https://the-hot-seat-eight.vercel.app/rooms/faang-ai-evals) — Binary Pass/Fail vs. 1–5 scales (*Hamel & Shreya*), RAG vs. fine-tuning (*Aman Khan*), trace grit (*Marily Nika*), 3-iteration AI taste (*Mahesh Yadav*).
+- [**02 · Series B Growth Review (`$250K–$450K`)**](https://the-hot-seat-eight.vercel.app/rooms/series-b-growth) — Metric ownership vs. app surfaces (*Andre Nader*), `7km → 3km` 3-sided marketplace crunch & Free Delivery vs. coupons (*Anuj Rathi*).
+- [**03 · Hostile Stakeholder Pushback (`$220K–$400K`)**](https://the-hot-seat-eight.vercel.app/rooms/hostile-stakeholder) — Escaping the "Waiter PM" trap & *"pick one, not two"* CEO tension (*David Pereira*), spotting 1-shot AI strategy slop (*Matthew Wensing*).
+- [**04 · \$500K+ Leadership Screen (`$500K–$950K+`)**](https://the-hot-seat-eight.vercel.app/rooms/leadership-screen) — Complexity altitude (*Satish Mummareddy*), `People / Process / Purpose` vs. IC heroics (*Julie Zhuo*), `30-60-90` + title authority (*Collin Lernell*).
+
+---
+
+### Honest engineering trade-offs
+
+- **Zero-key static architecture:** Runs 100% client-side (`Next.js` static export + `localStorage` + Web Speech API) so anyone can open a room in 1 click without OpenAI keys or LLM sycophancy—at the cost of deterministic keyword/choice rubrics instead of free-form LLM essay grading.
+- **Curated depth over scraped volume:** 4 bespoke rooms / 12 rounds rather than auto-generating thin multiple-choice quizzes across all 166 episodes.
+- **Archive metadata transparency:** Grounded directly in `episodes/*.md` and `index.json` (explicitly noting where `2024-12-07-how-to-get-a-product-leadership-job.md` carries `speaker_names: "inferred"` in the source repo).
+
+---
+
+**Challenge:** Try **Room 01 (AI Evals)** or **Room 03 (Stakeholder Pushback)** timed, hit **Copy Calibration Receipt**, and paste your scorecard + the pushback that tripped you up in the replies below.
