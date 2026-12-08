@@ -341,17 +341,9 @@ a:hover {
   font-weight: 500;
 }
 
-.mobile-only-nav {
-  display: none;
-}
-
 @media (max-width: 900px) {
   .icon-rail {
     display: none;
-  }
-
-  .mobile-only-nav {
-    display: inline-flex;
   }
 
   .studio-topbar-inner {
@@ -416,6 +408,13 @@ a:hover {
   color: var(--ink);
   border-color: var(--room-accent);
   background: var(--room-soft);
+}
+
+@media (min-width: 901px) {
+  .mobile-only-nav,
+  .ghost-btn.mobile-only-nav {
+    display: none;
+  }
 }
 
 .primary-btn {
