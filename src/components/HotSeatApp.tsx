@@ -537,24 +537,9 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
 
   return (
     <div className="app-layout">
-      {/* Desktop 64px Sticky Icon Rail */}
+      {/* Desktop 64px Sticky Icon Rail (Navigation + App Preferences) */}
       <nav className="icon-rail" aria-label="Room navigation">
         <div className="rail-stack">
-          <Link
-            href="/"
-            className="brand-mark-btn"
-            style={{ background: "transparent", boxShadow: "none", textDecoration: "none" }}
-            aria-label="The Hot Seat Lobby"
-          >
-            <HotSeatLogo size={38} />
-            <span className="rail-tooltip">
-              The Hot Seat
-              <span className="rail-tooltip-sub">Lobby (/)</span>
-            </span>
-          </Link>
-
-          <div className="rail-divider" aria-hidden="true" />
-
           <Link
             href="/"
             className={`rail-icon-btn ${!activeRoom ? "active" : ""}`}
@@ -596,37 +581,6 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
         </div>
 
         <div className="rail-stack">
-          {roomsCleared > 0 && (
-            <button
-              type="button"
-              className={`rail-icon-btn ${diagOpen ? "active" : ""}`}
-              onClick={() =>
-                openDiagnostic(
-                  triggeredRedFlags.length > 0
-                    ? "flags"
-                    : missedSignalsList.length > 0
-                    ? "signals"
-                    : "study"
-                )
-              }
-              aria-label="Open study diagnostic drawer"
-            >
-              <DiagnosticIcon size={17} />
-              {(totalFlags > 0 || missedSignalsList.length > 0) && (
-                <span
-                  className="rail-done-dot"
-                  style={{ background: totalFlags > 0 ? "var(--neg)" : "var(--warn)" }}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="rail-tooltip">
-                Study &amp; Flags
-                <span className="rail-tooltip-sub">
-                  {totalFlags} flags · {missedSignalsList.length} missed
-                </span>
-              </span>
-            </button>
-          )}
           {roomsCleared > 0 && (
             <button
               type="button"
@@ -693,33 +647,28 @@ export function HotSeatApp({ initialRoomId = null }: { initialRoomId?: string | 
                   </Link>
                 </>
               ) : (
-                <>
-                  {roomsCleared > 0 && (
-                    <button
-                      type="button"
-                      className="ghost-btn"
-                      onClick={() =>
-                        openDiagnostic(
-                          triggeredRedFlags.length > 0
-                            ? "flags"
-                            : missedSignalsList.length > 0
-                            ? "signals"
-                            : "study"
-                        )
-                      }
-                    >
-                      <DiagnosticIcon size={14} />
-                      <span>Study plan</span>
-                    </button>
-                  )}
-                  <span className="kicker-label">
-                    {roomsCleared} of {ROOMS.length} cleared
-                  </span>
-                </>
+                roomsCleared > 0 && (
+                  <button
+                    type="button"
+                    className="ghost-btn mobile-only-nav"
+                    onClick={() =>
+                      openDiagnostic(
+                        triggeredRedFlags.length > 0
+                          ? "flags"
+                          : missedSignalsList.length > 0
+                          ? "signals"
+                          : "study"
+                      )
+                    }
+                  >
+                    <DiagnosticIcon size={14} />
+                    <span>Study plan</span>
+                  </button>
+                )
               )}
               <button
                 type="button"
-                className="ghost-btn"
+                className="ghost-btn mobile-only-nav"
                 onClick={toggleTheme}
                 aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               >

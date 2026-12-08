@@ -341,9 +341,17 @@ a:hover {
   font-weight: 500;
 }
 
+.mobile-only-nav {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .icon-rail {
     display: none;
+  }
+
+  .mobile-only-nav {
+    display: inline-flex;
   }
 
   .studio-topbar-inner {
