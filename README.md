@@ -2,7 +2,7 @@
 
 > Step into the chair, make high-stakes product calls under a clock, survive live VP & Bar-Raiser pushback, and unlock exact timestamped YouTube receipts from **The Growth Podcast**.
 
-*(Live Demo: add your Vercel URL after deploy · Repo: [`amritesh19/the-hot-seat`](https://github.com/amritesh19/the-hot-seat))*
+*(Live Demo: [`the-hot-seat`](the-hot-seat-eight.vercel.app) · Repo: [`amritesh19/the-hot-seat`](https://github.com/amritesh19/the-hot-seat))*
 
 ---
 
