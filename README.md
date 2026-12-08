@@ -7,7 +7,7 @@
 **Practice high-stakes PM & AI PM calls before the real room.**  
 Pick a room, make a call under pressure, survive a live VP or Bar-Raiser interruption, and unseal the exact hiring-manager rubric and YouTube clip from [**The Growth Podcast**](https://github.com/aakashg/growth-podcast-transcripts).
 
-- **Live Demo:** *[Add Vercel URL after deploy]* · **No sign-up, no API keys**
+- **Live Demo:** [the-hot-seat-eight.vercel.app](https://the-hot-seat-eight.vercel.app/) · **No sign-up, no API keys**
 - **Source Repo:** [`amritesh19/the-hot-seat`](https://github.com/amritesh19/the-hot-seat)
 
 ---
@@ -47,11 +47,13 @@ Each of the **4 rooms** runs **3 escalating rounds** (~4 minutes per room):
 
 ---
 
-## How Grounding & Grading Work
+## How Grounding, Time-Gating & Seniority Signals Work
 
+- **Time-Gated Pressure + Sealed Rubrics:** Every round runs on a live countdown (**`90s`** for Step 1 Initial Call, **`45s`** for Step 2 Real-Time VP Pushback, pauseable for untimed study) with a top-edge Heat Rail. Unlike flashcards, the hiring-manager rubric stays **sealed until after you survive the pushback**, preventing you from reverse-engineering the answer before committing.
+- **How It Detects Senior vs. Junior Altitude (`Candidate Dossier`):** Each round is designed to separate tactical IC habits (e.g., relying on 1–5 average scores, taking stakeholder orders like a backlog waiter, rewriting sloppy specs yourself, or skipping title calibration) from Staff/Director/VP signals (error analysis + binary Pass/Fail, RAG vs. fine-tuning unit economics, *"pick one, not two"* CEO trade-offs, `People / Process / Purpose` system fixes, and `30-60-90` org-authority negotiation). Across all 4 rooms, your Dossier tracks **Hiring Signals Unlocked (`0–12`)**, **Red Flags Triggered**, and composite score (`0–100`), calibrating your rank from **`Unranked`** → **`Senior IC`** → **`Staff / Director`** (`>= 68`) → **`VP Bar-Raiser`** (`>= 82` across `>= 3` rooms).
 - **Transcript Provenance:** Every rubric criterion, red flag, quote, and timestamp comes directly from [`growth-podcast-transcripts`](https://github.com/aakashg/growth-podcast-transcripts) (`episodes/*.md` and `index.json`). Note: `2024-12-07-how-to-get-a-product-leadership-job.md` uses `speaker_names: "inferred"` in the archive metadata; all other cited episodes carry `substack` speaker maps.
 - **Deterministic Scoring (`src/lib/grading.ts`):** Combines your initial call (`50 pts`), pushback counter-move (`35 pts`), and optional written-defense signals (`15 pts`) so there is zero LLM flattery or API-key friction.
-- **Audio & Accessibility:** Uses native browser `window.speechSynthesis` for case/pushback narration (`0.9×` / `1×` / `1.15×`), supports keyboard shortcuts (`A`/`B`/`C`, `1`/`2`/`3`, `Escape`), dark/light studio themes, and persists your Candidate Dossier (`Unranked` → `VP Bar-Raiser`) in `localStorage`.
+- **Audio & Accessibility:** Uses native browser `window.speechSynthesis` for case/pushback narration (`0.9×` / `1×` / `1.15×`), supports keyboard shortcuts (`A`/`B`/`C`, `1`/`2`/`3`, `Escape`), dark/light studio themes, and persists your Candidate Dossier in `localStorage`.
 
 ---
 

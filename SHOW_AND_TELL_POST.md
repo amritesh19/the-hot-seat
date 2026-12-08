@@ -1,6 +1,6 @@
 # The Hot Seat: 12 PM interview pushbacks you can't bluff through (with timestamped podcast receipts)
 
-**Play it:** *[Paste your live Vercel URL here]* (no sign-up, no API keys, works on desktop & mobile)  
+**Play it:** https://the-hot-seat-eight.vercel.app/ (no sign-up, no API keys, works on desktop & mobile)  
 **Code:** https://github.com/amritesh19/the-hot-seat
 
 Ask a plain LLM how to prep an AI PM eval review or negotiate a Principal vs. Director title and it gives you polite textbook checklists (`"score replies 1–5"`, `"focus on impact, not titles"`). Hiring managers on this podcast actively fail candidates for saying those exact things.
@@ -9,10 +9,10 @@ Ask a plain LLM how to prep an AI PM eval review or negotiate a Principal vs. Di
 
 ---
 
-### How a round works (and why it's not static flashcards)
-1. **Make the initial call (`90s` clock):** Read the brief—or hit **Listen** to hear the case read aloud—check the plain-English **Key terms** decoder if you hit jargon like *dogfooding* or *A/B interference*, and pick **A, B, or C** (plus an optional 60s written defense).
-2. **Survive the live interruption:** A VP, CFO, CEO, or Bar-Raiser pushes back immediately (`"The SVP wants a single 1-to-5 score on the weekly dashboard—why shouldn't we give them 1-to-5?"`). You have to hold your ground without folding into a trap.
-3. **Unseal the rubric + watch the receipt:** Grades your call against timestamped criteria, highlights the exact red flag triggered, shows **what top candidates say instead**, and plays the bounded YouTube clip right inside the app.
+### How a round works (time-gated, sealed rubrics, seniority calibration)
+1. **Make the initial call (`90s` clock):** Read the brief—or hit **Listen** to hear the case read aloud—check the plain-English **Key terms** decoder if you hit jargon like *dogfooding* or *A/B interference*, and pick **A, B, or C** (plus an optional 60s written defense for `+15 pts`). The hiring rubric stays **sealed** until you finish so you can't game the answer.
+2. **Survive the live interruption (`45s` clock):** A VP, CFO, CEO, or Bar-Raiser pushes back immediately (`"The SVP wants a single 1-to-5 score on the weekly dashboard—why shouldn't we give them 1-to-5?"`). You have to hold your ground without folding into a trap.
+3. **Unseal the rubric, seniority signal & video receipt:** Grades your call (`50` initial + `35` pushback + `15` defense signals) against timestamped criteria, flags any IC/junior trap triggered vs. senior altitude unlocked, and plays the bounded YouTube clip right inside the app. Across rooms, your Candidate Dossier calibrates your rank from **`Senior IC`** → **`Staff / Director`** (`>= 68`) → **`VP Bar-Raiser`** (`>= 82` across `>= 3` rooms).
 
 ---
 
